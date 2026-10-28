@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { PhotonPhone } from "./phone/photon.ts";
 import { ClaudePlanner } from "./planner/claude.ts";
 import { attachRelay } from "./relay.ts";
+import { ClaudeSpeaker, OpenAISpeaker } from "./speakers.ts";
 import { openAITranscriber } from "./voice.ts";
 import { TaskRunner } from "./runner.ts";
 import { VercelDeployer } from "./deploy/vercel.ts";
@@ -23,15 +24,20 @@ const phone = new PhotonPhone({
   owner: required("OWNER_PHONE"),
   transcribe: process.env.OPENAI_API_KEY ? openAITranscriber(process.env.OPENAI_API_KEY) : undefined,
 });
+const grok = process.env.XAI_API_KEY
+  ? new GrokWorker({ apiKey: process.env.XAI_API_KEY, ownerHandle: process.env.OWNER_X_HANDLE })
+  : new NotConnected("grok", "M8");
 const runner = new TaskRunner(phone, {
   claude: new ClaudeCodeWorker({ deployer: process.env.VERCEL_TOKEN ? new VercelDeployer(process.env.VERCEL_TOKEN) : undefined }),
   chatgpt: process.env.OPENAI_API_KEY ? new ChatGPTWorker({ apiKey: process.env.OPENAI_API_KEY }) : new NotConnected("chatgpt", "M6"),
-  grok: process.env.XAI_API_KEY
-    ? new GrokWorker({ apiKey: process.env.XAI_API_KEY, ownerHandle: process.env.OWNER_X_HANDLE })
-    : new NotConnected("grok", "M8"),
+  grok,
 });
 const workspaceRoot = resolve(process.env.RELAY_WORKSPACES ?? "workspaces");
-attachRelay({ phone, planner: new ClaudePlanner(), runner, workspaceRoot });
+// Discussions need both voices: ChatGPT through the OpenAI key, Claude through Claude Code.
+const discuss = process.env.OPENAI_API_KEY
+  ? { speakers: { chatgpt: new OpenAISpeaker(process.env.OPENAI_API_KEY), claude: new ClaudeSpeaker() }, researcher: grok }
+  : undefined;
+attachRelay({ phone, planner: new ClaudePlanner(), runner, workspaceRoot, discuss });
 
 const { threadFound } = await phone.start();
 console.log(

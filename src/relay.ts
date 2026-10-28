@@ -1,12 +1,23 @@
 // Relay's brain: reads texts and voice notes from the owner and answers in the same thread.
 // A brief becomes a plan, the plan becomes a task, and the runner works through it.
 // Photon's shared line doesn't pass tapbacks on, so one-emoji replies stand in for them.
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { Discussion, isDiscussion, type Speaker, type SpeakerName } from "./discussion.ts";
 import { formatPlan, isBrief, type Planner } from "./plan.ts";
 import type { Inbound, Phone } from "./phone/phone.ts";
 import type { TaskRunner } from "./runner.ts";
 import { createTask, formatStatus } from "./task.ts";
+import type { Worker } from "./workers/worker.ts";
 
-export type RelayDeps = { phone: Phone; planner: Planner; runner: TaskRunner; workspaceRoot: string };
+export type RelayDeps = {
+  phone: Phone;
+  planner: Planner;
+  runner: TaskRunner;
+  workspaceRoot: string;
+  /** ChatGPT and Claude voices for discussions, plus @grok to research the topic first. */
+  discuss?: { speakers: Record<SpeakerName, Speaker>; researcher?: Worker };
+};
 
 const HELP = [
   "Tag who should do what, e.g. “@grok find photonHQ's latest post. @chatgpt make a hero image from it. @claude build a one-page site.”",
@@ -41,12 +52,71 @@ export function normalizeVoice(text: string) {
   return SPOKEN_TAGS.reduce((t, [tag, re]) => t.replace(re, tag), text);
 }
 
-export function attachRelay({ phone, planner, runner, workspaceRoot }: RelayDeps) {
+export function attachRelay({ phone, planner, runner, workspaceRoot, discuss }: RelayDeps) {
+  let discussion: Discussion | undefined;
+  let discussionDone: Promise<void> = Promise.resolve();
+
+  /** Researches with @grok when tagged, then lets ChatGPT and Claude talk it over. */
+  async function startDiscussion(topic: string) {
+    const plan = {
+      title: `Discussion: ${topic.replace(/@\w+/g, "").replace(/\s+/g, " ").trim().slice(0, 48)}`,
+      steps: [{ id: 1, worker: "grok" as const, action: "research the topic on X", output: "findings", uses: [] }],
+    };
+    // Registered before any await, so a 👎 or a note sent right away finds it.
+    const current = (discussion = new Discussion({ phone, speakers: discuss!.speakers, topic }));
+    const task = await createTask(workspaceRoot, topic, plan);
+    if (current !== discussion) return; // stopped already
+    await phone.send("🗣 @chatgpt and @claude will talk this over: up to 4 rounds, ChatGPT makes the case and Claude challenges it.\nText anything to add to the discussion, or 👎 to stop.");
+
+    let evidence: string | undefined;
+    if (/(^|[^\w.])@grok\b/i.test(topic) && discuss!.researcher) {
+      await phone.send("⏳ @grok: researching on X first…");
+      await phone.typing(true);
+      const found = await discuss!.researcher.run({ task, step: { ...task.steps[0], status: "running" }, inputs: [] }).finally(() => void phone.typing(false));
+      if (found.status === "done") {
+        evidence = found.summary;
+        await phone.send(found.summary);
+        if (found.link) await phone.send(found.link);
+      } else {
+        await phone.send(`⏭ @grok couldn't research it (${found.summary}), so they'll go without.`);
+      }
+    }
+    if (current !== discussion) return; // stopped during research
+
+    const result = await current.run(evidence);
+    const transcript = result.turns.map((t) => `**${t.speaker === "chatgpt" ? "ChatGPT" : "Claude"}:** ${t.text}${t.agrees ? " _(agrees)_" : ""}`).join("\n\n");
+    await writeFile(join(task.dir, "discussion.md"), `# ${topic}\n\n${evidence ? `## @grok's findings\n\n${evidence}\n\n` : ""}## Discussion\n\n${transcript}\n\n## Outcome\n\n${result.outcome || "(stopped)"}\n`);
+  }
+
   phone.onMessage(async (msg: Inbound) => {
     const text = (msg.voice ? normalizeVoice(msg.text) : msg.text).trim();
     const command = commandOf(text);
 
     if (command === "ping") return void (await phone.send("pong 🏓"));
+
+    if (discussion) {
+      if (command === "stop") {
+        discussion.stop();
+        discussion = undefined;
+        return void (await phone.send("🛑 Stopped the discussion. What they said so far is in the task folder."));
+      }
+      if (command === "status") return void (await phone.send(`🗣 ChatGPT and Claude are discussing: “${discussion.topic}”`));
+      discussion.note(text);
+      return void (await phone.send("📝 Passing that to both of them."));
+    }
+
+    if (discuss && isDiscussion(text)) {
+      if (runner.active) {
+        return void (await phone.send(`Still working on “${runner.active.title}”. Finish it (👍) or stop it (👎) first.`));
+      }
+      discussionDone = startDiscussion(text)
+        .catch(async (err) => {
+          console.error("[relay] discussion failed:", err);
+          await phone.send("⚠️ The discussion broke off. Try again in a moment.");
+        })
+        .finally(() => (discussion = undefined));
+      return;
+    }
     if (command === "status") {
       return void (await phone.send(runner.active ? formatStatus(runner.active) : "Nothing running. Send a brief to start."));
     }
@@ -85,4 +155,9 @@ export function attachRelay({ phone, planner, runner, workspaceRoot }: RelayDeps
       await phone.send("I couldn't plan that one. Try rephrasing the brief?");
     }
   });
+
+  return {
+    /** Resolves when the current discussion finishes; tests await it. */
+    discussionSettled: () => discussionDone,
+  };
 }
