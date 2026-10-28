@@ -5,6 +5,7 @@ import { ClaudePlanner } from "./planner/claude.ts";
 import { attachRelay } from "./relay.ts";
 import { TaskRunner } from "./runner.ts";
 import { VercelDeployer } from "./deploy/vercel.ts";
+import { ChatGPTWorker } from "./workers/chatgpt.ts";
 import { ClaudeCodeWorker } from "./workers/claude.ts";
 import { NotConnected } from "./workers/worker.ts";
 
@@ -21,7 +22,7 @@ const phone = new PhotonPhone({
 });
 const runner = new TaskRunner(phone, {
   claude: new ClaudeCodeWorker({ deployer: process.env.VERCEL_TOKEN ? new VercelDeployer(process.env.VERCEL_TOKEN) : undefined }),
-  chatgpt: new NotConnected("chatgpt", "M6"),
+  chatgpt: process.env.OPENAI_API_KEY ? new ChatGPTWorker({ apiKey: process.env.OPENAI_API_KEY }) : new NotConnected("chatgpt", "M6"),
   grok: new NotConnected("grok", "M8"),
 });
 const workspaceRoot = resolve(process.env.RELAY_WORKSPACES ?? "workspaces");

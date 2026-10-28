@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { projectName, publicUrl, type Deployer } from "../src/deploy/vercel.ts";
 import type { Task } from "../src/task.ts";
-import { ClaudeCodeWorker } from "../src/workers/claude.ts";
+import { ClaudeCodeWorker, fixAssetRefs, syncAssets } from "../src/workers/claude.ts";
+import { readFile } from "node:fs/promises";
 
 async function taskWithSite(withSite: boolean): Promise<Task> {
   const dir = await mkdtemp(join(tmpdir(), "relay-claude-"));
@@ -46,4 +47,15 @@ test("the public URL is read from both shapes of Vercel's JSON", () => {
   assert.equal(publicUrl(JSON.stringify(bare)), "https://x.vercel.app");
   assert.equal(publicUrl(JSON.stringify({ status: "ok", deployment: bare })), "https://x.vercel.app");
   assert.throws(() => publicUrl(JSON.stringify({ ...bare, readyState: "ERROR" })), /deploy failed/);
+});
+
+test("images reach the deployed folder and pages point at them", async () => {
+  const task = await taskWithSite(true);
+  await mkdir(join(task.dir, "assets"));
+  await writeFile(join(task.dir, "assets/hero.png"), "png");
+  await writeFile(join(task.dir, "site/index.html"), '<img src="../assets/hero.png"><div style="background:url(../../assets/hero.png)">');
+  assert.deepEqual(await syncAssets(task.dir), ["site/assets/hero.png"]);
+  await fixAssetRefs(task.dir);
+  assert.equal(await readFile(join(task.dir, "site/assets/hero.png"), "utf8"), "png");
+  assert.equal(await readFile(join(task.dir, "site/index.html"), "utf8"), '<img src="assets/hero.png"><div style="background:url(assets/hero.png)">');
 });

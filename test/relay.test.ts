@@ -25,7 +25,7 @@ async function setup(planner: Planner = { plan: async () => samplePlan }) {
   const phone = new FakePhone();
   const seen: unknown[] = [];
   const runner = new TaskRunner(phone, {
-    chatgpt: done("Made hero.png", ["assets/hero.png"]),
+    chatgpt: { run: async () => ({ status: "done", summary: "Made hero.png", files: ["assets/hero.png"], image: "assets/hero.png" }) },
     claude: { run: async (ctx) => (seen.push(ctx.inputs), { status: "done", summary: "Built the site", files: ["site/index.html"], link: "https://site-preview.vercel.app" }) },
     grok: done("Drafted the post"),
   });
@@ -70,6 +70,10 @@ test("a brief is planned, run, paused for review, then finished on ok", async ()
     "https://site-preview.vercel.app", // its own message, so iMessage shows a link card
     "👀 Your turn: review the site.\nReply “ok” to continue.",
   ]);
+  // The image went into the thread before @claude started on it.
+  const imageAt = phone.sent.findIndex((m) => m.image?.endsWith("assets/hero.png"));
+  const claudeAt = phone.sent.findIndex((m) => m.text.startsWith("⏳ @claude"));
+  assert.ok(imageAt > 0 && imageAt < claudeAt, "image is sent before the site step starts");
   // The site step was handed the image step's output.
   assert.deepEqual(seen, [[{ step: 1, worker: "chatgpt", output: "hero image", summary: "Made hero.png", files: ["assets/hero.png"], link: undefined }]]);
 

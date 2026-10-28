@@ -2,13 +2,19 @@
 import type { Inbound, InboundHandler, Phone } from "./phone.ts";
 
 export class FakePhone implements Phone {
-  readonly sent: { id: string; text: string }[] = [];
+  readonly sent: { id: string; text: string; image?: string }[] = [];
   private handler?: InboundHandler;
   private next = 0;
 
   async send(text: string) {
     const id = `out-${++this.next}`;
     this.sent.push({ id, text });
+    return id;
+  }
+
+  async sendImage(path: string, caption = "") {
+    const id = `out-${++this.next}`;
+    this.sent.push({ id, text: caption, image: path });
     return id;
   }
 

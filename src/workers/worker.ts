@@ -14,6 +14,7 @@ export type StepResult = {
   summary: string;
   files?: string[];
   link?: string; // a URL worth sending as its own message, e.g. a preview
+  image?: string; // an image (relative to the task folder) to send into the thread
 };
 
 export interface Worker {

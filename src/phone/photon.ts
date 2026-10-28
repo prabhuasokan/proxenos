@@ -3,6 +3,8 @@
 // The shared line pairs the owner with one agent number; the thread and agent ids are
 // learned from the owner's own texts, so the owner must text the line once first.
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { basename, extname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { InboundHandler, Phone } from "./phone.ts";
 
@@ -23,6 +25,8 @@ type PhotonMessage = {
   space?: { id?: string };
   content?: { type?: string; text?: string };
 };
+
+const MIME: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif" };
 
 // Phone numbers compare by digits; emails compare case-insensitively.
 const handleKey = (h = "") => (h.includes("@") ? h.toLowerCase() : h.replace(/\D/g, ""));
@@ -63,16 +67,38 @@ export class PhotonPhone implements Phone {
     this.handler = handler;
   }
 
-  async send(text: string) {
+  send(text: string) {
+    return this.post({ type: "text", format: "plain", text });
+  }
+
+  /** Uploads the file as a Photon attachment, then sends it into the thread. */
+  async sendImage(path: string, caption?: string) {
+    const bytes = await readFile(path);
+    const contentType = MIME[extname(path).toLowerCase()] ?? "application/octet-stream";
+    // multipart/related with exactly two parts: the JSON description, then the file bytes.
+    const boundary = `relay-${randomUUID()}`;
+    const meta = JSON.stringify({ contentType, sizeBytes: bytes.length, filename: basename(path) });
+    const body = Buffer.concat([
+      Buffer.from(`--${boundary}\r\nContent-Type: application/json\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: ${contentType}\r\n\r\n`),
+      bytes,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+    const res = await fetch(this.endpoint.replace(/\/messages$/, "/attachments"), {
+      method: "POST",
+      headers: { ...this.headers, "Content-Type": `multipart/related; boundary=${boundary}`, "Idempotency-Key": randomUUID() },
+      body,
+    });
+    if (!res.ok) throw new Error(`attachment upload failed: HTTP ${res.status} ${await res.text()}`);
+    const attachment = (await res.json()) as { id: string };
+    return this.post({ type: "attachment", attachmentId: attachment.id, ...(caption && { metadata: { caption } }) });
+  }
+
+  private async post(content: object) {
     if (!this.spaceId || !this.agentId) throw new Error("No iMessage thread yet: text your Photon line once first");
     const res = await fetch(this.endpoint, {
       method: "POST",
       headers: { ...this.headers, "Content-Type": "application/json", "Idempotency-Key": randomUUID() },
-      body: JSON.stringify({
-        spaceId: this.spaceId,
-        senderId: this.agentId,
-        content: { type: "text", format: "plain", text },
-      }),
+      body: JSON.stringify({ spaceId: this.spaceId, senderId: this.agentId, content }),
     });
     if (!res.ok) throw new Error(`send failed: HTTP ${res.status} ${await res.text()}`);
     return ((await res.json()) as { id: string }).id;

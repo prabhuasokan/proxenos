@@ -1,4 +1,5 @@
 // Runs a task's steps in order, texting progress. Pauses at a "you" step until you approve.
+import { join } from "node:path";
 import type { Worker as WorkerName } from "./plan.ts";
 import type { Phone } from "./phone/phone.ts";
 import { saveTask, type Task, type TaskStep } from "./task.ts";
@@ -90,6 +91,7 @@ export class TaskRunner {
         return;
       }
       await this.phone.send(`${result.status === "done" ? "✅" : "⏭"} ${step.id}. ${result.summary}`);
+      if (result.image) await this.phone.sendImage(join(task.dir, result.image)).catch((err) => console.error("[relay] image send failed:", err));
       if (result.link) await this.phone.send(result.link); // alone, so iMessage renders a link card
     }
 
