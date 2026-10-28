@@ -1,7 +1,7 @@
 // A worker does one step of a task inside the task folder.
 import type { Task, TaskStep } from "../task.ts";
 
-export type StepInput = { step: number; worker: string; output: string; summary?: string; files: string[] };
+export type StepInput = { step: number; worker: string; output: string; summary?: string; files: string[]; link?: string };
 
 export type StepContext = {
   task: Task;
@@ -13,6 +13,7 @@ export type StepResult = {
   status: "done" | "skipped" | "failed";
   summary: string;
   files?: string[];
+  link?: string; // a URL worth sending as its own message, e.g. a preview
 };
 
 export interface Worker {

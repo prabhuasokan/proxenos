@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { promisify } from "node:util";
+import type { Deployer } from "../deploy/vercel.ts";
 import type { StepContext, StepResult, Worker } from "./worker.ts";
 
 const run = promisify(execFile);
@@ -49,15 +50,15 @@ Rules:
 
 export class ClaudeCodeWorker implements Worker {
   private readonly model: string;
+  private readonly deployer?: Deployer;
 
-  constructor(model = process.env.RELAY_BUILDER_MODEL ?? "sonnet") {
-    this.model = model;
+  constructor(opts: { deployer?: Deployer; model?: string } = {}) {
+    this.model = opts.model ?? process.env.RELAY_BUILDER_MODEL ?? "sonnet";
+    this.deployer = opts.deployer;
   }
 
   async run(ctx: StepContext): Promise<StepResult> {
-    if (PUBLISH.test(ctx.step.action)) {
-      return { status: "skipped", summary: "Publishing isn't wired up yet (coming in M5), so the site stays local." };
-    }
+    if (PUBLISH.test(ctx.step.action)) return this.publish(ctx);
     const assets = (await listFiles(ctx.task.dir, join(ctx.task.dir, "assets"))).filter((f) => /\.(png|jpe?g|webp|gif|svg)$/i.test(f));
     try {
       const { stdout } = await run(
@@ -76,9 +77,36 @@ export class ClaudeCodeWorker implements Worker {
       if (result.is_error) return { status: "failed", summary: result.result ?? "Claude Code reported an error" };
       const files = (await listFiles(ctx.task.dir, join(ctx.task.dir, "site")));
       if (!files.includes("site/index.html")) return { status: "failed", summary: "Claude Code finished without making site/index.html" };
-      return { status: "done", summary: (result.result ?? "Built the site.").trim(), files };
+      const summary = (result.result ?? "Built the site.").trim();
+      return { status: "done", summary, files, link: await this.preview(ctx) };
     } catch (err) {
-      return { status: "failed", summary: err instanceof Error ? err.message.split("\n")[0] : String(err) };
+      return { status: "failed", summary: errorLine(err) };
+    }
+  }
+
+  /** Deploys the current site to the task's preview project; a failed preview doesn't fail the build. */
+  private async preview(ctx: StepContext): Promise<string | undefined> {
+    if (!this.deployer) return undefined;
+    try {
+      const url = await this.deployer.deploy(join(ctx.task.dir, "site"), `${ctx.task.title} preview`);
+      return `${url}?v=${Date.now().toString(36)}`; // a fresh query so iMessage shows the new version's card
+    } catch (err) {
+      console.error("[relay] preview deploy failed:", err);
+      return undefined;
+    }
+  }
+
+  private async publish(ctx: StepContext): Promise<StepResult> {
+    if (!this.deployer) return { status: "skipped", summary: "Publishing isn't set up (no VERCEL_TOKEN), so the site stays local." };
+    const files = await listFiles(ctx.task.dir, join(ctx.task.dir, "site"));
+    if (!files.includes("site/index.html")) return { status: "failed", summary: "There's no site to publish yet." };
+    try {
+      const url = await this.deployer.deploy(join(ctx.task.dir, "site"), ctx.task.title);
+      return { status: "done", summary: "🚀 The site is live.", files, link: url };
+    } catch (err) {
+      return { status: "failed", summary: errorLine(err) };
     }
   }
 }
+
+const errorLine = (err: unknown) => (err instanceof Error ? err.message.split("\n")[0] : String(err));

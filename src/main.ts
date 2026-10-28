@@ -4,6 +4,7 @@ import { PhotonPhone } from "./phone/photon.ts";
 import { ClaudePlanner } from "./planner/claude.ts";
 import { attachRelay } from "./relay.ts";
 import { TaskRunner } from "./runner.ts";
+import { VercelDeployer } from "./deploy/vercel.ts";
 import { ClaudeCodeWorker } from "./workers/claude.ts";
 import { NotConnected } from "./workers/worker.ts";
 
@@ -19,7 +20,7 @@ const phone = new PhotonPhone({
   owner: required("OWNER_PHONE"),
 });
 const runner = new TaskRunner(phone, {
-  claude: new ClaudeCodeWorker(),
+  claude: new ClaudeCodeWorker({ deployer: process.env.VERCEL_TOKEN ? new VercelDeployer(process.env.VERCEL_TOKEN) : undefined }),
   chatgpt: new NotConnected("chatgpt", "M6"),
   grok: new NotConnected("grok", "M8"),
 });

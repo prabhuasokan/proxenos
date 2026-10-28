@@ -23,8 +23,9 @@ export function attachRelay({ phone, planner, runner, workspaceRoot }: RelayDeps
 
     if (runner.waitingOnYou) {
       if (APPROVE.test(text)) {
+        // No separate acknowledgement: Photon may deliver it after the next step's text.
         runner.approve();
-        return void (await phone.send("👍 Carrying on."));
+        return;
       }
       return void (await phone.send("Edits aren't wired up yet (coming in M7). Reply “ok” to continue."));
     }

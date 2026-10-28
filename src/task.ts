@@ -10,6 +10,7 @@ export type TaskStep = Step & {
   status: StepStatus;
   summary?: string; // what the worker reported
   files?: string[]; // paths relative to the task folder
+  link?: string; // preview or live URL
 };
 
 export type Task = {

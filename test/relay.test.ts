@@ -26,7 +26,7 @@ async function setup(planner: Planner = { plan: async () => samplePlan }) {
   const seen: unknown[] = [];
   const runner = new TaskRunner(phone, {
     chatgpt: done("Made hero.png", ["assets/hero.png"]),
-    claude: { run: async (ctx) => (seen.push(ctx.inputs), { status: "done", summary: "Built the site", files: ["site/index.html"] }) },
+    claude: { run: async (ctx) => (seen.push(ctx.inputs), { status: "done", summary: "Built the site", files: ["site/index.html"], link: "https://site-preview.vercel.app" }) },
     grok: done("Drafted the post"),
   });
   const workspaceRoot = await mkdtemp(join(tmpdir(), "relay-test-"));
@@ -65,9 +65,13 @@ test("a brief is planned, run, paused for review, then finished on ok", async ()
       "Nothing goes live without your OK.",
     ].join("\n"),
   ]);
-  assert.equal(phone.last, "👀 Your turn: review the site.\nReply “ok” to continue.");
+  assert.deepEqual(texts(phone).slice(-3), [
+    "✅ 2. Built the site",
+    "https://site-preview.vercel.app", // its own message, so iMessage shows a link card
+    "👀 Your turn: review the site.\nReply “ok” to continue.",
+  ]);
   // The site step was handed the image step's output.
-  assert.deepEqual(seen, [[{ step: 1, worker: "chatgpt", output: "hero image", summary: "Made hero.png", files: ["assets/hero.png"] }]]);
+  assert.deepEqual(seen, [[{ step: 1, worker: "chatgpt", output: "hero image", summary: "Made hero.png", files: ["assets/hero.png"], link: undefined }]]);
 
   await phone.deliver("status");
   assert.match(phone.last ?? "", /✅ 2\. build a one-page site\n👀 3\. review the site\n◻️ 4\./);

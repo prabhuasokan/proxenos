@@ -17,6 +17,7 @@ Rules:
 - Assign each tagged assistant the work the brief gives it. Untagged work goes to the best-suited worker.
 - Order steps so every step comes after the steps whose outputs it needs, and list those in "uses".
 - Add a "you" review step before anything goes public (publishing a site, posting), and wherever the brief asks to see results first.
+- When the brief builds a site or demo that is meant to go live (it mentions going live, launching, publishing or shipping, or asks to review before it goes live), end with a claude step "publish the site" after the review.
 - Keep "action" a short lowercase imperative (under 8 words) and "output" a 1-3 word noun.
 - If the brief is too unclear to plan, return no steps and one short clarifying question.`;
 

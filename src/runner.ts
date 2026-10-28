@@ -55,7 +55,7 @@ export class TaskRunner {
   private inputsFor(task: Task, step: TaskStep): StepInput[] {
     return step.uses.flatMap((id) => {
       const dep = task.steps.find((s) => s.id === id);
-      return dep ? [{ step: dep.id, worker: dep.worker, output: dep.output, summary: dep.summary, files: dep.files ?? [] }] : [];
+      return dep ? [{ step: dep.id, worker: dep.worker, output: dep.output, summary: dep.summary, files: dep.files ?? [], link: dep.link }] : [];
     });
   }
 
@@ -81,6 +81,7 @@ export class TaskRunner {
       step.status = result.status;
       step.summary = result.summary;
       step.files = result.files;
+      step.link = result.link;
       await saveTask(task, `step ${step.id} ${result.status}`);
 
       if (result.status === "failed") {
@@ -89,6 +90,7 @@ export class TaskRunner {
         return;
       }
       await this.phone.send(`${result.status === "done" ? "✅" : "⏭"} ${step.id}. ${result.summary}`);
+      if (result.link) await this.phone.send(result.link); // alone, so iMessage renders a link card
     }
 
     await saveTask(task, "finished");
