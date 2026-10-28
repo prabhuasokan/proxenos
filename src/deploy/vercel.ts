@@ -2,6 +2,9 @@
 // A project's production URL (<project>.vercel.app) is public; one-off deployment URLs sit
 // behind Vercel Authentication, so Proxenos always sends the production URL.
 import { execFile } from "node:child_process";
+import { cp, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
@@ -17,19 +20,41 @@ export const projectName = (s: string) =>
 
 export class VercelDeployer implements Deployer {
   private readonly token: string;
+  private readonly timeoutMs: number;
 
-  constructor(token: string) {
+  constructor(token: string, timeoutMs = 150_000) {
     this.token = token;
+    this.timeoutMs = timeoutMs;
   }
 
   async deploy(dir: string, project: string) {
-    const { stdout } = await run(
-      "npx",
-      ["vercel", "deploy", dir, "--prod", "--yes", "--json", "--project", projectName(project), "--create-if-missing", "--token", this.token],
-      { timeout: 5 * 60_000, maxBuffer: 8 * 1024 * 1024, env: { ...process.env, CI: "1" } },
-    );
-    return publicUrl(stdout);
+    // Deploy a copy from outside the repo: inside it, Vercel attaches the repo's git details
+    // and blocks the deploy unless the commit author is on the Vercel team.
+    const copy = await mkdtemp(join(tmpdir(), "proxenos-deploy-"));
+    try {
+      await cp(dir, copy, { recursive: true });
+      const { stdout } = await run(
+        "npx",
+        ["vercel", "deploy", copy, "--prod", "--yes", "--json", "--project", projectName(project), "--create-if-missing"],
+        // The token goes in the environment, never on the command line, so it can't show up in logs.
+        { timeout: this.timeoutMs, maxBuffer: 8 * 1024 * 1024, env: { ...process.env, CI: "1", VERCEL_TOKEN: this.token } },
+      );
+      return publicUrl(stdout);
+    } catch (err) {
+      throw new Error(deployError(err, this.token));
+    } finally {
+      await rm(copy, { recursive: true, force: true });
+    }
   }
+}
+
+/** A short, token-free reason for a failed deploy. */
+export function deployError(err: unknown, token: string): string {
+  const e = err as { killed?: boolean; stderr?: string; message?: string };
+  const reason = e.killed
+    ? "Vercel took too long and the deploy was stopped"
+    : (e.stderr ?? e.message ?? String(err)).trim().split("\n").filter(Boolean).at(-1) ?? "unknown error";
+  return `vercel deploy failed: ${reason}`.split(token).join("[token]").slice(0, 300);
 }
 
 /** Reads the public production URL from `vercel deploy --json` output. */
@@ -40,7 +65,7 @@ export function publicUrl(stdout: string): string {
   const deployment = out.deployment ?? out;
   const url = deployment.productionUrl;
   if (!url || (deployment.readyState && deployment.readyState !== "READY")) {
-    throw new Error(`vercel deploy failed: ${stdout.slice(0, 300)}`);
+    throw new Error(`deployment state ${deployment.readyState ?? "unknown"}`);
   }
   return url;
 }

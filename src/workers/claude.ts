@@ -121,7 +121,7 @@ export class ClaudeCodeWorker implements Worker {
       const url = await this.deployer.deploy(join(ctx.task.dir, "site"), `${ctx.task.title} preview`);
       return `${url}?v=${Date.now().toString(36)}`; // a fresh query so iMessage shows the new version's card
     } catch (err) {
-      console.error("[proxenos] preview deploy failed:", err);
+      console.error("[proxenos] preview deploy failed:", err instanceof Error ? err.message : err);
       return undefined;
     }
   }

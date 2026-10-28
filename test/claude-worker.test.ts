@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { projectName, publicUrl, type Deployer } from "../src/deploy/vercel.ts";
+import { deployError, projectName, publicUrl, type Deployer } from "../src/deploy/vercel.ts";
 import type { Task } from "../src/task.ts";
 import { ClaudeCodeWorker, fixAssetRefs, syncAssets } from "../src/workers/claude.ts";
 import { readFile } from "node:fs/promises";
@@ -46,7 +46,7 @@ test("the public URL is read from both shapes of Vercel's JSON", () => {
   const bare = { url: "https://x-abc123-team.vercel.app", productionUrl: "https://x.vercel.app", readyState: "READY" };
   assert.equal(publicUrl(JSON.stringify(bare)), "https://x.vercel.app");
   assert.equal(publicUrl(JSON.stringify({ status: "ok", deployment: bare })), "https://x.vercel.app");
-  assert.throws(() => publicUrl(JSON.stringify({ ...bare, readyState: "ERROR" })), /deploy failed/);
+  assert.throws(() => publicUrl(JSON.stringify({ ...bare, readyState: "BLOCKED" })), /deployment state BLOCKED/);
 });
 
 test("images reach the deployed folder and pages point at them", async () => {
@@ -58,4 +58,11 @@ test("images reach the deployed folder and pages point at them", async () => {
   await fixAssetRefs(task.dir);
   assert.equal(await readFile(join(task.dir, "site/assets/hero.png"), "utf8"), "png");
   assert.equal(await readFile(join(task.dir, "site/index.html"), "utf8"), '<img src="assets/hero.png"><div style="background:url(assets/hero.png)">');
+});
+
+test("deploy errors are short and never contain the token", () => {
+  const token = "vcp_secret123";
+  const failed = { killed: false, stderr: `Retrieving project…\nError: blocked for vcp_secret123`, message: `Command failed: npx vercel deploy --token ${token}` };
+  assert.equal(deployError(failed, token), "vercel deploy failed: Error: blocked for [token]");
+  assert.equal(deployError({ killed: true, message: `npx vercel --token ${token}` }, token), "vercel deploy failed: Vercel took too long and the deploy was stopped");
 });
