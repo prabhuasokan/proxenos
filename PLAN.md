@@ -1,0 +1,38 @@
+# Relay build plan
+
+Relay is a coordinator in iMessage that hands work between the AI assistants you already use.
+Each milestone ends in one commit and something you can try from your phone.
+
+## Architecture
+```
+iPhone ⇄ Photon v2 (iMessage) ⇄ Relay server
+                                  ├─ Coordinator: plans steps, tracks the task record
+                                  ├─ Workers: @claude (Claude Code), @chatgpt (OpenAI images), @grok (xAI)
+                                  └─ Workspace: workspaces/<task>/ with brief, assets, site, task.json
+```
+
+## Milestones
+| # | Milestone | Done when | Needs from you |
+|---|---|---|---|
+| M0 | Scaffold: TypeScript, Photon v2 transport (from Tapback), fake phone for tests | `npm test` passes on the fake phone | nothing |
+| M1 | Echo loop | You text "ping", Relay texts "pong" | Photon project ID + API key (already have them) |
+| M2 | Coordinator | A brief with @mentions comes back as a numbered plan | nothing (uses your Claude login) |
+| M3 | Task record + workspace | Every step's status lives in `task.json`, and Relay texts progress | nothing |
+| M4 | @claude worker | Claude Code builds a site in the task workspace | nothing |
+| M5 | Preview link | A preview URL arrives in iMessage | Vercel token (optional; otherwise a temporary tunnel) |
+| M6 | @chatgpt worker + handoff | Generated image arrives in the thread and is used by @claude | OpenAI API key |
+| M7 | Revisions | Replying "bigger headline" produces preview v2 | nothing |
+| M8 | @grok post + approval gate | "ship it" deploys, and @grok's draft comes back with a one-tap X link | xAI API key |
+| M9 | Demo hardening | Rehearsed end to end, timeouts, backup recording | nothing |
+
+**For tonight:** M0–M6 is the core demo, with M7–M8 if time allows. The animated concept covers anything unfinished.
+
+## Rules
+- The coordinator assigns each step explicitly. Workers never talk to each other.
+- Nothing is published without your approval in the thread.
+- Only your own number can drive Relay.
+- Secrets live in `.env`, which is never committed.
+
+## Open questions
+- **Muse:** what product is it, and what does it expose (API, app, share links)?
+- **ChatGPT context:** reading share links needs a test (M6+).
