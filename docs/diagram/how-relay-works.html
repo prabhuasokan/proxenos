@@ -1,0 +1,165 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  html,body{margin:0;background:#FBFBFA}
+  svg{display:block}
+  .t{font-family:"IBM Plex Sans",Helvetica,Arial,sans-serif}
+  .m{font-family:"IBM Plex Mono",Menlo,monospace}
+</style></head>
+<body>
+<svg width="1600" height="980" viewBox="0 0 1600 980" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3A3F47"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8A6A1E"/></marker>
+  </defs>
+
+  <!-- title -->
+  <text x="60" y="64" class="t" font-size="30" font-weight="700" fill="#16181D">How a text to Relay becomes a live website</text>
+  <text x="60" y="96" class="t" font-size="17" fill="#5B6270">Who owns each piece, and the path one message takes (numbers match the steps in the doc)</text>
+
+  <!-- lane backgrounds -->
+  <g class="t">
+    <rect x="40" y="130" width="330" height="560" rx="18" fill="#F1F1F3" stroke="#D9D9DE"/>
+    <text x="64" y="166" font-size="15" font-weight="600" fill="#6B6B73" letter-spacing="1.5">APPLE</text>
+
+    <rect x="400" y="130" width="360" height="560" rx="18" fill="#EAF2FE" stroke="#BFD6F8"/>
+    <text x="424" y="166" font-size="15" font-weight="600" fill="#2C5FB3" letter-spacing="1.5">PHOTON (CLOUD)</text>
+
+    <rect x="790" y="130" width="380" height="560" rx="18" fill="#FCF3E3" stroke="#EBCF97"/>
+    <text x="814" y="166" font-size="15" font-weight="600" fill="#8A6A1E" letter-spacing="1.5">RELAY (OURS · YOUR MACBOOK)</text>
+
+    <rect x="1200" y="130" width="360" height="560" rx="18" fill="#EEF6EF" stroke="#C3DFC7"/>
+    <text x="1224" y="166" font-size="15" font-weight="600" fill="#2E7448" letter-spacing="1.5">AI AGENTS &amp; HOSTING</text>
+  </g>
+
+  <!-- Apple boxes -->
+  <g class="t">
+    <rect x="70" y="200" width="270" height="150" rx="14" fill="#fff" stroke="#C9C9CF"/>
+    <text x="92" y="236" font-size="20" font-weight="600" fill="#16181D">Your iPhone</text>
+    <text x="92" y="262" font-size="15" fill="#5B6270">Messages app. You text</text>
+    <text x="92" y="284" font-size="15" fill="#5B6270">+1 628 263 4622, tap links,</text>
+    <text x="92" y="306" font-size="15" fill="#5B6270">reply 👍 🔁 👎 or a change</text>
+
+    <rect x="70" y="440" width="270" height="170" rx="14" fill="#fff" stroke="#C9C9CF"/>
+    <text x="92" y="476" font-size="20" font-weight="600" fill="#16181D">Apple's iMessage</text>
+    <text x="92" y="500" font-size="20" font-weight="600" fill="#16181D">servers</text>
+    <text x="92" y="528" font-size="15" fill="#5B6270">Deliver encrypted messages</text>
+    <text x="92" y="550" font-size="15" fill="#5B6270">between Apple devices.</text>
+    <text x="92" y="572" font-size="15" fill="#5B6270">No public API for this.</text>
+  </g>
+
+  <!-- Photon boxes -->
+  <g class="t">
+    <rect x="430" y="440" width="300" height="170" rx="14" fill="#fff" stroke="#9EC0F2"/>
+    <text x="452" y="476" font-size="20" font-weight="600" fill="#16181D">macOS relay nodes</text>
+    <text x="452" y="504" font-size="15" fill="#46566E">A fleet of Macs that hold the</text>
+    <text x="452" y="526" font-size="15" fill="#46566E">iMessage side of each Photon</text>
+    <text x="452" y="548" font-size="15" fill="#46566E">number and speak Apple's</text>
+    <text x="452" y="570" font-size="15" fill="#46566E">protocol</text>
+
+    <rect x="430" y="200" width="300" height="190" rx="14" fill="#fff" stroke="#9EC0F2"/>
+    <text x="452" y="236" font-size="20" font-weight="600" fill="#16181D">Photon API</text>
+    <text x="452" y="262" font-size="15" fill="#46566E">Each iMessage as JSON:</text>
+    <text x="452" y="286" class="m" font-size="13.5" fill="#2C5FB3">GET  /messages</text>
+    <text x="452" y="308" class="m" font-size="13.5" fill="#2C5FB3">POST /messages</text>
+    <text x="452" y="330" class="m" font-size="13.5" fill="#2C5FB3">POST /attachments</text>
+    <text x="452" y="356" font-size="15" fill="#46566E">plus routing, keys, access list</text>
+  </g>
+
+  <!-- Relay boxes -->
+  <g class="t">
+    <rect x="820" y="200" width="320" height="110" rx="14" fill="#fff" stroke="#E2BE73"/>
+    <text x="842" y="236" font-size="20" font-weight="600" fill="#16181D">Phone connector</text>
+    <text x="842" y="262" font-size="15" fill="#5F4C1E">Checks Photon every 2 s, only</text>
+    <text x="842" y="284" font-size="15" fill="#5F4C1E">listens to your number</text>
+
+    <rect x="820" y="330" width="320" height="110" rx="14" fill="#fff" stroke="#E2BE73"/>
+    <text x="842" y="366" font-size="20" font-weight="600" fill="#16181D">Planner</text>
+    <text x="842" y="392" font-size="15" fill="#5F4C1E">Claude turns the brief into</text>
+    <text x="842" y="414" font-size="15" fill="#5F4C1E">ordered steps per assistant</text>
+
+    <rect x="820" y="460" width="320" height="200" rx="14" fill="#fff" stroke="#E2BE73"/>
+    <text x="842" y="496" font-size="20" font-weight="600" fill="#16181D">Runner + task record</text>
+    <text x="842" y="522" font-size="15" fill="#5F4C1E">Runs steps in order, passes</text>
+    <text x="842" y="544" font-size="15" fill="#5F4C1E">each output to the next, pauses</text>
+    <text x="842" y="566" font-size="15" fill="#5F4C1E">for your OK, applies changes</text>
+    <text x="842" y="598" class="m" font-size="13.5" fill="#8A6A1E">workspaces/&lt;task&gt;/</text>
+    <text x="842" y="620" class="m" font-size="13.5" fill="#8A6A1E">  task.json · assets/ · site/</text>
+  </g>
+
+  <!-- Agent boxes -->
+  <g class="t">
+    <rect x="1230" y="200" width="300" height="92" rx="14" fill="#fff" stroke="#A9D2B1"/>
+    <text x="1252" y="234" font-size="19" font-weight="600" fill="#16181D">@grok · xAI</text>
+    <text x="1252" y="260" font-size="15" fill="#355A41">Searches X posts and images</text>
+    <text x="1252" y="280" font-size="15" fill="#355A41">drafts the launch post</text>
+
+    <rect x="1230" y="306" width="300" height="92" rx="14" fill="#fff" stroke="#A9D2B1"/>
+    <text x="1252" y="340" font-size="19" font-weight="600" fill="#16181D">@chatgpt · OpenAI</text>
+    <text x="1252" y="366" font-size="15" fill="#355A41">Makes the hero image</text>
+    <text x="1252" y="386" font-size="15" fill="#355A41">(and transcribes voice notes)</text>
+
+    <rect x="1230" y="412" width="300" height="92" rx="14" fill="#fff" stroke="#A9D2B1"/>
+    <text x="1252" y="446" font-size="19" font-weight="600" fill="#16181D">@claude · Claude Code</text>
+    <text x="1252" y="472" font-size="15" fill="#355A41">Builds and edits the site,</text>
+    <text x="1252" y="492" font-size="15" fill="#355A41">runs on your Mac</text>
+
+    <rect x="1230" y="540" width="300" height="120" rx="14" fill="#fff" stroke="#A9D2B1"/>
+    <text x="1252" y="576" font-size="19" font-weight="600" fill="#16181D">Vercel</text>
+    <text x="1252" y="602" font-size="15" fill="#355A41">Hosts the preview and the</text>
+    <text x="1252" y="624" font-size="15" fill="#355A41">live site you open from</text>
+    <text x="1252" y="646" font-size="15" fill="#355A41">the link in iMessage</text>
+  </g>
+
+  <!-- arrows: inbound path (1-4) -->
+  <g stroke="#3A3F47" stroke-width="2.4" fill="none">
+    <path d="M150 350 L150 438" marker-end="url(#a)"/>                 <!-- 1 iPhone -> Apple -->
+    <path d="M340 525 L428 525" marker-end="url(#a)"/>                 <!-- 2 Apple -> nodes -->
+    <path d="M580 440 L580 392" marker-end="url(#a)"/>                 <!-- 3 nodes -> API -->
+    <path d="M730 255 L818 255" marker-end="url(#a)"/>                 <!-- 4 API -> connector (pull) -->
+    <path d="M980 310 L980 328" marker-end="url(#a)"/>                 <!-- connector -> planner -->
+    <path d="M980 440 L980 458" marker-end="url(#a)"/>                 <!-- planner -> runner -->
+  </g>
+  <!-- runner <-> agents (5-6) -->
+  <g stroke="#2E7448" stroke-width="2.2" fill="none">
+    <path d="M1140 500 L1185 500 L1185 246 L1228 246" marker-end="url(#a)"/>
+    <path d="M1185 352 L1228 352" marker-end="url(#a)"/>
+    <path d="M1185 458 L1228 458" marker-end="url(#a)"/>
+    <path d="M1380 504 L1380 538" marker-end="url(#a)"/>
+  </g>
+  <!-- outbound path (7-8) -->
+  <g stroke="#8A6A1E" stroke-width="2.4" fill="none" stroke-dasharray="7 6">
+    <path d="M820 620 L780 620 L780 372 L732 372" marker-end="url(#ag)"/>   <!-- 7 runner -> API (POST) -->
+    <path d="M430 590 L342 590" marker-end="url(#ag)"/>                       <!-- 8 nodes -> Apple -->
+    <path d="M110 440 L110 352" marker-end="url(#ag)"/>                       <!-- Apple -> iPhone -->
+  </g>
+  <!-- you open the site -->
+  <g stroke="#2E7448" stroke-width="2" fill="none" stroke-dasharray="3 6">
+    <path d="M1380 660 L1380 760 L56 760 L56 275 L68 275" marker-end="url(#a)"/>
+  </g>
+
+  <!-- step numbers -->
+  <g class="t" font-size="15" font-weight="700" text-anchor="middle">
+    <circle cx="172" cy="395" r="15" fill="#16181D"/><text x="172" y="400" fill="#fff">1</text>
+    <circle cx="384" cy="508" r="15" fill="#16181D"/><text x="384" y="513" fill="#fff">2</text>
+    <circle cx="602" cy="416" r="15" fill="#16181D"/><text x="602" y="421" fill="#fff">3</text>
+    <circle cx="774" cy="236" r="15" fill="#16181D"/><text x="774" y="241" fill="#fff">4</text>
+    <circle cx="1004" cy="449" r="15" fill="#16181D"/><text x="1004" y="454" fill="#fff">5</text>
+    <circle cx="1163" cy="300" r="15" fill="#2E7448"/><text x="1163" y="305" fill="#fff">6</text>
+    <circle cx="756" cy="496" r="15" fill="#8A6A1E"/><text x="756" y="501" fill="#fff">7</text>
+    <circle cx="386" cy="608" r="15" fill="#8A6A1E"/><text x="386" y="613" fill="#fff">8</text>
+    <circle cx="800" cy="760" r="15" fill="#2E7448"/><text x="800" y="765" fill="#fff">9</text>
+  </g>
+
+  <!-- legend -->
+  <g class="t" font-size="15" fill="#3A3F47">
+    <line x1="60" y1="836" x2="110" y2="836" stroke="#3A3F47" stroke-width="2.4"/><text x="122" y="841">Your message coming in</text>
+    <line x1="360" y1="836" x2="410" y2="836" stroke="#2E7448" stroke-width="2.2"/><text x="422" y="841">Relay handing work to an assistant</text>
+    <line x1="740" y1="836" x2="790" y2="836" stroke="#8A6A1E" stroke-width="2.4" stroke-dasharray="7 6"/><text x="802" y="841">Replies going back out</text>
+    <line x1="1060" y1="836" x2="1110" y2="836" stroke="#2E7448" stroke-width="2" stroke-dasharray="3 6"/><text x="1122" y="841">You open the site</text>
+    <text x="60" y="896" fill="#5B6270">Photon's part: steps 2, 3, 7, 8. It owns the number and moves messages between Apple and our code. It does no AI.</text>
+    <text x="60" y="926" fill="#5B6270">Everything that decides or makes something (planning, search, images, code) is Relay and the assistants it calls.</text>
+  </g>
+</svg>
+</body></html>
