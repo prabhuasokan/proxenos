@@ -66,15 +66,17 @@ export function attachRelay({ phone, planner, runner, workspaceRoot, discuss }: 
     const current = (discussion = new Discussion({ phone, speakers: discuss!.speakers, topic }));
     const task = await createTask(workspaceRoot, topic, plan);
     if (current !== discussion) return; // stopped already
-    await phone.send("🗣 @chatgpt and @claude will talk this over: up to 4 rounds, ChatGPT makes the case and Claude challenges it.\nText anything to add to the discussion, or 👎 to stop.");
+    await phone.send("🗣 @chatgpt and @claude will talk this over: up to 4 rounds, ChatGPT building and Claude deepening, working toward a shared answer.\nText anything to add to the discussion, or 👎 to stop.");
 
     let evidence: string | undefined;
+    let sources: string[] = [];
     if (/(^|[^\w.])@grok\b/i.test(topic) && discuss!.researcher) {
       await phone.send("⏳ @grok: researching on X first…");
       await phone.typing(true);
       const found = await discuss!.researcher.run({ task, step: { ...task.steps[0], status: "running" }, inputs: [] }).finally(() => void phone.typing(false));
       if (found.status === "done") {
         evidence = found.summary;
+        sources = found.sources ?? (found.link ? [found.link] : []);
         await phone.send(found.summary);
         if (found.link) await phone.send(found.link);
       } else {
@@ -83,7 +85,7 @@ export function attachRelay({ phone, planner, runner, workspaceRoot, discuss }: 
     }
     if (current !== discussion) return; // stopped during research
 
-    const result = await current.run(evidence);
+    const result = await current.run(evidence, sources);
     const transcript = result.turns.map((t) => `**${t.speaker === "chatgpt" ? "ChatGPT" : "Claude"}:** ${t.text}${t.agrees ? " _(agrees)_" : ""}`).join("\n\n");
     await writeFile(join(task.dir, "discussion.md"), `# ${topic}\n\n${evidence ? `## @grok's findings\n\n${evidence}\n\n` : ""}## Discussion\n\n${transcript}\n\n## Outcome\n\n${result.outcome || "(stopped)"}\n`);
   }

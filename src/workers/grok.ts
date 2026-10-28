@@ -90,7 +90,7 @@ Answer for a text message: at most 4 short lines. Name the posts you found (who,
       if (!out.text) return { status: "failed", summary: "Grok returned no answer" };
       const posts = out.urls.filter(isPostUrl);
       await writeFile(join(task.dir, "x-research.md"), `# ${step.action}\n\n${out.text}\n\n${out.urls.map((u) => `- ${u}`).join("\n")}\n`);
-      return { status: "done", summary: `🔎 ${plainText(out.text)}`, files: ["x-research.md"], link: posts[0] };
+      return { status: "done", summary: `🔎 ${plainText(out.text)}`, files: ["x-research.md"], link: posts[0], sources: posts };
     } catch (err) {
       return { status: "failed", summary: err instanceof Error ? err.message : String(err) };
     }

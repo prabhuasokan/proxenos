@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Discussion, formatOutcome, isDiscussion, parseOutcome, readTurn, type Speaker } from "../src/discussion.ts";
+import { Discussion, formatOutcome, isDiscussion, parseOutcome, readTurn, turnPrompt, withLinks, type Speaker } from "../src/discussion.ts";
 import { FakePhone } from "../src/phone/fake.ts";
 import { attachRelay } from "../src/relay.ts";
 import { TaskRunner } from "../src/runner.ts";
@@ -45,9 +45,9 @@ test("it ends early once both agree in a row, then texts the outcome", async () 
   assert.deepEqual(phone.sent.map((m) => m.text), [
     "🤖 ChatGPT: Yes, because approvals.",
     "🧠 Claude: Only for approvals, not chat.",
-    "🤖 ChatGPT: Fair, your version is better.\n✓ agrees",
-    "🧠 Claude: Glad we landed there.\n✓ agrees",
-    "🤝 They agreed\n\n✅ Agreed\n• x\n\n👉 Recommendation\n• y\n• z",
+    "🤖 ChatGPT: Fair, your version is better.\n✓ converging",
+    "🧠 Claude: Glad we landed there.\n✓ converging",
+    "🤝 They converged\n\n✅ What they figured out\n• x\n\n👉 Recommendation\n• y\n• z",
   ]);
   assert.match(gpt.prompts[0], /people on X want one-tap approvals/, "evidence is shared");
   assert.match(claude.prompts[0], /ChatGPT: Yes, because approvals\./, "each sees the conversation so far");
@@ -88,7 +88,7 @@ test("in Relay: @grok researches first, your notes reach both, and the transcrip
   assert.ok(texts.includes("📝 Passing that to both of them."));
   assert.doesNotMatch(claude.prompts[0], /focus on cost/, "the turn already underway isn't changed");
   assert.match(gpt.prompts[1], /- focus on cost/, "the note reaches the next turn");
-  assert.match(phone.last ?? "", /^🤝 They agreed/);
+  assert.match(phone.last ?? "", /^🤝 They converged/);
 
   const [dir] = await readdir(root);
   const saved = await readFile(join(root, dir, "discussion.md"), "utf8");
@@ -115,7 +115,31 @@ test("the outcome becomes bullets, even from fenced or plain answers", () => {
   const fenced = '```json\n{"agreed": ["Platform layer matters"], "differ": ["ChatGPT: agencies first", "Claude: developers first"], "recommendation": "Pilot with agencies"}\n```';
   assert.equal(
     formatOutcome("🤝 After 4 rounds", parseOutcome(fenced)),
-    "🤝 After 4 rounds\n\n✅ Agreed\n• Platform layer matters\n\n↔️ Still differ\n• ChatGPT: agencies first\n• Claude: developers first\n\n👉 Recommendation\n• Pilot with agencies",
+    "🤝 After 4 rounds\n\n✅ What they figured out\n• Platform layer matters\n\n❔ Still open\n• ChatGPT: agencies first\n• Claude: developers first\n\n👉 Recommendation\n• Pilot with agencies",
   );
   assert.deepEqual(parseOutcome("just text"), { agreed: [], differ: [], recommendation: ["just text"] });
+});
+
+test("a turn that mentions an X account gets that post's link, once", () => {
+  const sources = ["https://x.com/usebland/status/111", "https://x.com/fromsinaimportx/status/222", "https://x.com/usebland/status/333"];
+  assert.equal(
+    withLinks("Building on @UseBland's demo and @fromsinaimportx's GUIs.", sources),
+    "Building on @UseBland's demo and @fromsinaimportx's GUIs.\n🔗 @usebland: https://x.com/usebland/status/111\n🔗 @fromsinaimportx: https://x.com/fromsinaimportx/status/222",
+  );
+  assert.equal(withLinks("No accounts here.", sources), "No accounts here.");
+  assert.equal(withLinks("See https://x.com/usebland/status/111 from @usebland", sources.slice(0, 1)), "See https://x.com/usebland/status/111 from @usebland");
+});
+
+test("turns are asked to build on each other, not to attack", () => {
+  const prompt = turnPrompt("t", "e", [{ speaker: "chatgpt", text: "idea", agrees: false }], [], "claude", ["https://x.com/a/status/1"]);
+  assert.match(prompt, /Start with what's valuable or true in ChatGPT's point/);
+  assert.match(prompt, /Never call the other wrong/);
+  assert.match(prompt, /- https:\/\/x\.com\/a\/status\/1/);
+});
+
+test("across a discussion, each account is linked only the first time", () => {
+  const linked = new Set<string>();
+  const sources = ["https://x.com/usebland/status/111"];
+  assert.match(withLinks("Per @usebland, yes.", sources, linked), /🔗 @usebland/);
+  assert.equal(withLinks("And @usebland again.", sources, linked), "And @usebland again.");
 });
