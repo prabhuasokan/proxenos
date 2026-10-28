@@ -11,6 +11,7 @@ export type TaskStep = Step & {
   summary?: string; // what the worker reported
   files?: string[]; // paths relative to the task folder
   link?: string; // preview or live URL
+  version?: number; // bumped by each revision during review
 };
 
 export type Task = {

@@ -42,7 +42,7 @@ export async function fixAssetRefs(taskDir: string) {
 
 const IMAGE_FILE = /\.(png|jpe?g|webp|gif|svg)$/i;
 
-export function buildPrompt({ task, step, inputs }: StepContext, assets: string[]) {
+export function buildPrompt({ task, step, inputs, revision }: StepContext, assets: string[]) {
   const given = inputs.length
     ? inputs
         .map((i) => `- step ${i.step} (@${i.worker}, ${i.output}): ${i.summary ?? "no summary"}${i.files.length ? `; files: ${i.files.join(", ")}` : ""}`)
@@ -61,7 +61,10 @@ Results from earlier steps:
 ${given}
 
 ${images}
-
+${revision ? `
+The user reviewed the current site in ./site and asked for this change: "${revision}"
+Make that change to the existing site. Keep everything else as it is, and don't start over.
+` : ""}
 Rules:
 - Work only inside the current folder. The website lives in ./site, with ./site/index.html as the entry page.
 - Only ./site is deployed, so the page may only reference files inside ./site (never "../").
@@ -69,7 +72,7 @@ Rules:
 - Write the headline once, in HTML. Artwork carries no text, and nothing overlaps the headline.
 - Don't invent facts the brief doesn't give (dates, times, addresses, prices). Leave a clear placeholder like "Date TBA".
 - Don't deploy or publish anything.
-- When you finish, reply with one or two plain sentences saying what you made, for a text message.`;
+- When you finish, reply with one or two plain sentences saying what you made${revision ? " or changed" : ""}, for a text message.`;
 }
 
 export class ClaudeCodeWorker implements Worker {

@@ -21,13 +21,15 @@ export function attachRelay({ phone, planner, runner, workspaceRoot }: RelayDeps
       return void (await phone.send(runner.active ? formatStatus(runner.active) : "Nothing running. Send a brief to start."));
     }
 
+    if (runner.revising) {
+      return void (await phone.send("Still applying your last change. I'll send the new version when it's ready."));
+    }
+
     if (runner.waitingOnYou) {
-      if (APPROVE.test(text)) {
-        // No separate acknowledgement: Photon may deliver it after the next step's text.
-        runner.approve();
-        return;
-      }
-      return void (await phone.send("Edits aren't wired up yet (coming in M7). Reply “ok” to continue."));
+      // No separate acknowledgements: Photon may deliver them after the next step's text.
+      if (APPROVE.test(text)) return void runner.approve();
+      if (runner.revise(text)) return;
+      return void (await phone.send("There's nothing built to change yet. Reply “ok” to continue."));
     }
 
     if (!isBrief(text)) return void (await phone.send(HELP));

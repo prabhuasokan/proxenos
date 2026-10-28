@@ -13,8 +13,8 @@ export type ChatGPTOptions = {
   baseUrl?: string;
 };
 
-export function imagePrompt({ task, step }: StepContext) {
-  return `${step.action}. Context, the user's brief: "${task.brief}".
+export function imagePrompt({ task, step, revision }: StepContext) {
+  return `${step.action}. Context, the user's brief: "${task.brief}".${revision ? `\nThe user saw the previous version and asked for this change: "${revision}".` : ""}
 Wide 3:2 hero artwork for a web page. Rich, polished and specific to the subject.
 Do not draw any words, letters, logos or UI: the page adds its own headline on top.
 Leave calm space in the middle third for a headline to sit over the image.`;

@@ -24,14 +24,21 @@ const done = (summary: string, files: string[] = []): Worker => ({ run: async ()
 async function setup(planner: Planner = { plan: async () => samplePlan }) {
   const phone = new FakePhone();
   const seen: unknown[] = [];
+  const revisions: { worker: string; revision?: string }[] = [];
   const runner = new TaskRunner(phone, {
-    chatgpt: { run: async () => ({ status: "done", summary: "Made hero.png", files: ["assets/hero.png"], image: "assets/hero.png" }) },
-    claude: { run: async (ctx) => (seen.push(ctx.inputs), { status: "done", summary: "Built the site", files: ["site/index.html"], link: "https://site-preview.vercel.app" }) },
+    chatgpt: { run: async (ctx) => (revisions.push({ worker: "chatgpt", revision: ctx.revision }), { status: "done", summary: "Made hero.png", files: ["assets/hero.png"], image: "assets/hero.png" }) },
+    claude: {
+      run: async (ctx) => {
+        if (!ctx.revision) seen.push(ctx.inputs);
+        revisions.push({ worker: "claude", revision: ctx.revision });
+        return { status: "done", summary: ctx.revision ? "Made the headline bigger" : "Built the site", files: ["site/index.html"], link: "https://site-preview.vercel.app" };
+      },
+    },
     grok: done("Drafted the post"),
   });
   const workspaceRoot = await mkdtemp(join(tmpdir(), "relay-test-"));
   attachRelay({ phone, planner, runner, workspaceRoot });
-  return { phone, runner, seen };
+  return { phone, runner, seen, revisions };
 }
 
 const texts = (phone: FakePhone) => phone.sent.map((m) => m.text);
@@ -68,7 +75,7 @@ test("a brief is planned, run, paused for review, then finished on ok", async ()
   assert.deepEqual(texts(phone).slice(-3), [
     "✅ 2. Built the site",
     "https://site-preview.vercel.app", // its own message, so iMessage shows a link card
-    "👀 Your turn: review the site.\nReply “ok” to continue.",
+    "👀 Your turn: review the site.\nReply “ok” to continue, or tell me what to change.",
   ]);
   // The image went into the thread before @claude started on it.
   const imageAt = phone.sent.findIndex((m) => m.image?.endsWith("assets/hero.png"));
@@ -79,9 +86,6 @@ test("a brief is planned, run, paused for review, then finished on ok", async ()
 
   await phone.deliver("status");
   assert.match(phone.last ?? "", /✅ 2\. build a one-page site\n👀 3\. review the site\n◻️ 4\./);
-
-  await phone.deliver("bigger headline");
-  assert.match(phone.last ?? "", /coming in M7/);
 
   await phone.deliver("ok");
   await runner.settled;
@@ -127,4 +131,83 @@ test("a planner failure is reported, not thrown", async () => {
   const { phone } = await setup({ plan: async () => { throw new Error("boom"); } });
   await phone.deliver("@claude do something");
   assert.match(phone.last ?? "", /couldn't plan/);
+});
+
+test("a change during review re-runs the build and asks again", async () => {
+  const { phone, runner, revisions } = await setup();
+  await phone.deliver("@chatgpt make a hero image. @claude build a site with it.");
+  await runner.settled;
+  const before = phone.sent.length;
+
+  await phone.deliver("make the headline bigger");
+  await runner.settled;
+  assert.deepEqual(texts(phone).slice(before), [
+    "✏️ On it: “make the headline bigger”",
+    "⏳ @claude: revising site…",
+    "✅ 2. Made the headline bigger",
+    "https://site-preview.vercel.app",
+    "👀 That's v2. Reply “ok” to continue, or send more changes.",
+  ]);
+  assert.deepEqual(revisions.at(-1), { worker: "claude", revision: "make the headline bigger" });
+  assert.ok(runner.waitingOnYou, "still in review");
+
+  await phone.deliver("ok");
+  await runner.settled;
+  assert.match(phone.last ?? "", /^🎉 Done/);
+});
+
+test("a change about the image re-runs @chatgpt, then @claude with the new image", async () => {
+  const { phone, runner, revisions } = await setup();
+  await phone.deliver("@chatgpt make a hero image. @claude build a site with it.");
+  await runner.settled;
+  revisions.length = 0;
+
+  await phone.deliver("use a warmer image with more corgis");
+  await runner.settled;
+  assert.deepEqual(revisions.map((r) => r.worker), ["chatgpt", "claude"]);
+  assert.equal(revisions[0].revision, "use a warmer image with more corgis");
+  assert.match(revisions[1].revision ?? "", /new image was just made/);
+  assert.ok(phone.sent.filter((m) => m.image).length === 2, "the new image is sent too");
+});
+
+test("texts while a change is being applied are held off", async () => {
+  let release!: () => void;
+  const phone = new FakePhone();
+  const runner = new TaskRunner(phone, {
+    chatgpt: done("img"),
+    claude: {
+      run: (ctx) =>
+        ctx.revision
+          ? new Promise((r) => (release = () => r({ status: "done", summary: "changed" })))
+          : Promise.resolve({ status: "done", summary: "built" }),
+    },
+    grok: done("post"),
+  });
+  attachRelay({ phone, planner: { plan: async () => samplePlan }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "relay-test-")) });
+  await phone.deliver("@claude build");
+  await runner.settled;
+  await phone.deliver("bigger headline");
+  while (!release) await new Promise((r) => setImmediate(r));
+  await phone.deliver("ok");
+  assert.match(phone.last ?? "", /Still applying your last change/);
+  release();
+  await runner.settled;
+  assert.ok(runner.waitingOnYou, "the early ok didn't skip the review");
+});
+
+test("a failed change keeps the previous version and stays in review", async () => {
+  const phone = new FakePhone();
+  const runner = new TaskRunner(phone, {
+    chatgpt: done("img"),
+    claude: { run: async (ctx) => (ctx.revision ? { status: "failed", summary: "timed out" } : { status: "done", summary: "built" }) },
+    grok: done("post"),
+  });
+  attachRelay({ phone, planner: { plan: async () => samplePlan }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "relay-test-")) });
+  await phone.deliver("@claude build");
+  await runner.settled;
+  await phone.deliver("bigger headline");
+  await runner.settled;
+  assert.match(phone.last ?? "", /The change didn't work: timed out\nThe previous version is still there/);
+  assert.equal(runner.active!.steps[1].status, "done");
+  assert.ok(runner.waitingOnYou);
 });

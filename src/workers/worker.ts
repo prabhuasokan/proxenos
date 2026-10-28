@@ -7,6 +7,7 @@ export type StepContext = {
   task: Task;
   step: TaskStep;
   inputs: StepInput[]; // outputs of the steps this one uses
+  revision?: string; // set when re-running this step to apply a change you asked for
 };
 
 export type StepResult = {
