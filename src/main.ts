@@ -1,5 +1,6 @@
 // Starts Relay on your real iMessage line.
 import { PhotonPhone } from "./phone/photon.ts";
+import { ClaudePlanner } from "./planner/claude.ts";
 import { attachRelay } from "./relay.ts";
 
 const required = (name: string) => {
@@ -13,7 +14,7 @@ const phone = new PhotonPhone({
   apiKey: required("PHOTON_API_KEY"),
   owner: required("OWNER_PHONE"),
 });
-attachRelay(phone);
+attachRelay({ phone, planner: new ClaudePlanner() });
 
 const { threadFound } = await phone.start();
 console.log(

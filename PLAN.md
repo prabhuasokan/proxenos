@@ -16,7 +16,7 @@ iPhone ⇄ Photon v2 (iMessage) ⇄ Relay server
 |---|---|---|---|
 | M0 ✅ | Scaffold: TypeScript, Photon v2 transport (from Tapback), fake phone for tests | `npm test` passes on the fake phone | nothing |
 | M1 ✅ | Echo loop | You text "ping", Relay texts "pong" | Photon project ID + API key (already have them) |
-| M2 | Coordinator | A brief with @mentions comes back as a numbered plan | nothing (uses your Claude login) |
+| M2 ✅ | Coordinator | A brief with @mentions comes back as a numbered plan | nothing (uses your Claude login) |
 | M3 | Task record + workspace | Every step's status lives in `task.json`, and Relay texts progress | nothing |
 | M4 | @claude worker | Claude Code builds a site in the task workspace | nothing |
 | M5 | Preview link | A preview URL arrives in iMessage | Vercel token (optional; otherwise a temporary tunnel) |
@@ -29,6 +29,7 @@ iPhone ⇄ Photon v2 (iMessage) ⇄ Relay server
 
 ## Status
 - **M0–M1 done:** "ping" → "pong 🏓" verified from the owner's iPhone over Photon v2.
+- **M2 done:** a brief with @mentions comes back as a numbered plan (Claude Haiku via `claude -p`, ~12 s), with a review step before publishing.
 
 ## Rules
 - The coordinator assigns each step explicitly. Workers never talk to each other.
