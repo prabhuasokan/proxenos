@@ -1,0 +1,225 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  html,body{margin:0;background:#FBFBFA}
+  svg{display:block}
+  .t{font-family:"IBM Plex Sans",Helvetica,Arial,sans-serif}
+  .m{font-family:"IBM Plex Mono",Menlo,monospace}
+</style></head>
+<body>
+<svg width="1600" height="1060" viewBox="0 0 1600 1060" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3A3F47"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8A6A1E"/></marker>
+    <filter id="sh" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1b1f27" flood-opacity="0.08"/></filter>
+  </defs>
+
+  <!-- title -->
+  <text x="60" y="62" class="t" font-size="30" font-weight="700" fill="#16181D">Inside Relay</text>
+  <text x="60" y="94" class="t" font-size="17" fill="#5B6270">The parts of the program, which ones call AI (✦), and what each talks to</text>
+
+  <!-- lanes -->
+  <g class="t">
+    <rect x="40" y="128" width="230" height="760" rx="18" fill="#EEF3FB" stroke="#C8D8F2"/>
+    <text x="62" y="162" font-size="14" font-weight="600" fill="#2C5FB3" letter-spacing="1.4">YOUR PHONE</text>
+
+    <rect x="292" y="128" width="900" height="760" rx="18" fill="#FCF5E8" stroke="#E9CF98"/>
+    <text x="316" y="162" font-size="14" font-weight="600" fill="#8A6A1E" letter-spacing="1.4">RELAY · NODE / TYPESCRIPT SERVICE ON YOUR MAC</text>
+
+    <rect x="1214" y="128" width="346" height="760" rx="18" fill="#F1F4F1" stroke="#CFDCCF"/>
+    <text x="1236" y="162" font-size="14" font-weight="600" fill="#3F6A4B" letter-spacing="1.4">AI MODELS &amp; HOSTING</text>
+  </g>
+
+  <!-- phone lane -->
+  <g class="t" filter="url(#sh)">
+    <rect x="62" y="190" width="186" height="120" rx="14" fill="#fff" stroke="#BFD0EE"/>
+    <rect x="62" y="380" width="186" height="140" rx="14" fill="#fff" stroke="#BFD0EE"/>
+  </g>
+  <g class="t">
+    <text x="82" y="224" font-size="19" font-weight="600" fill="#16181D">iPhone</text>
+    <text x="82" y="250" font-size="14.5" fill="#4C5566">Briefs, changes,</text>
+    <text x="82" y="270" font-size="14.5" fill="#4C5566">👍 🔁 👎 ❓, voice</text>
+    <text x="82" y="414" font-size="19" font-weight="600" fill="#16181D">Photon API</text>
+    <text x="82" y="440" font-size="14.5" fill="#4C5566">iMessages as JSON,</text>
+    <text x="82" y="460" font-size="14.5" fill="#4C5566">images, typing</text>
+    <text x="82" y="490" class="m" font-size="12.5" fill="#2C5FB3">api.photon.codes</text>
+  </g>
+  <path d="M155 310 L155 378" stroke="#3A3F47" stroke-width="2.2" fill="none" marker-end="url(#a)" marker-start="url(#a)"/>
+
+  <!-- relay: boxes -->
+  <g filter="url(#sh)">
+    <rect x="316" y="190" width="250" height="140" rx="14" fill="#fff" stroke="#E2BE73"/>
+    <rect x="600" y="190" width="300" height="140" rx="14" fill="#fff" stroke="#E2BE73"/>
+    <rect x="316" y="380" width="250" height="150" rx="14" fill="#fff" stroke="#E2BE73"/>
+    <rect x="600" y="380" width="300" height="190" rx="14" fill="#fff" stroke="#E2BE73"/>
+    <rect x="934" y="380" width="236" height="190" rx="14" fill="#fff" stroke="#E2BE73"/>
+  </g>
+  <g class="t">
+    <!-- connector -->
+    <text x="336" y="224" font-size="19" font-weight="600" fill="#16181D">Phone connector</text>
+    <text x="336" y="246" class="m" font-size="12.5" fill="#8A6A1E">phone/photon.ts</text>
+    <text x="336" y="274" font-size="14.5" fill="#5F4C1E">Checks for your texts every 2 s,</text>
+    <text x="336" y="294" font-size="14.5" fill="#5F4C1E">sends replies, images, typing</text>
+    <text x="336" y="314" font-size="14.5" fill="#5F4C1E">Only listens to you</text>
+    <!-- router -->
+    <text x="620" y="224" font-size="19" font-weight="600" fill="#16181D">Router</text>
+    <text x="620" y="246" class="m" font-size="12.5" fill="#8A6A1E">relay.ts</text>
+    <text x="620" y="274" font-size="14.5" fill="#5F4C1E">Reads every message: a command</text>
+    <text x="620" y="294" font-size="14.5" fill="#5F4C1E">(👍 🔁 👎 ❓), a change, a brief</text>
+    <text x="620" y="314" font-size="14.5" fill="#5F4C1E">to build, or a debate</text>
+    <!-- planner -->
+    <text x="336" y="414" font-size="19" font-weight="600" fill="#16181D">Planner</text>
+    <text x="336" y="436" class="m" font-size="12.5" fill="#8A6A1E">planner/claude.ts</text>
+    <text x="336" y="464" font-size="14.5" fill="#5F4C1E">Brief → ordered steps, who</text>
+    <text x="336" y="484" font-size="14.5" fill="#5F4C1E">does each, what each uses</text>
+    <text x="336" y="512" font-size="14.5" fill="#5F4C1E">Fixed format, always parses</text>
+    <!-- runner -->
+    <text x="620" y="414" font-size="19" font-weight="600" fill="#16181D">Runner</text>
+    <text x="620" y="436" class="m" font-size="12.5" fill="#8A6A1E">runner.ts</text>
+    <text x="620" y="464" font-size="14.5" fill="#5F4C1E">Runs steps in order, hands each</text>
+    <text x="620" y="484" font-size="14.5" fill="#5F4C1E">output to the next, waits for you</text>
+    <!-- discussion -->
+    <text x="954" y="414" font-size="19" font-weight="600" fill="#16181D">Discussion</text>
+    <text x="954" y="436" class="m" font-size="12.5" fill="#8A6A1E">discussion.ts</text>
+    <text x="954" y="464" font-size="14.5" fill="#5F4C1E">ChatGPT and Claude take</text>
+    <text x="954" y="484" font-size="14.5" fill="#5F4C1E">turns, with roles and an</text>
+    <text x="954" y="504" font-size="14.5" fill="#5F4C1E">agree/disagree each turn,</text>
+    <text x="954" y="524" font-size="14.5" fill="#5F4C1E">then a bulleted outcome</text>
+  </g>
+
+  <!-- runner state chips -->
+  <g class="t" font-size="12.5" font-weight="500">
+    <rect x="620" y="502" width="74" height="24" rx="12" fill="#F2F2F4"/><text x="657" y="519" text-anchor="middle" fill="#5B6270">waiting</text>
+    <text x="701" y="519" fill="#9AA1AD">→</text>
+    <rect x="714" y="502" width="78" height="24" rx="12" fill="#DCE7FA"/><text x="753" y="519" text-anchor="middle" fill="#2F6FDB">working</text>
+    <text x="799" y="519" fill="#9AA1AD">→</text>
+    <rect x="812" y="502" width="74" height="24" rx="12" fill="#F6E4CF"/><text x="849" y="519" text-anchor="middle" fill="#B5651D">👀 you</text>
+    <rect x="620" y="534" width="70" height="24" rx="12" fill="#DAF0E2"/><text x="655" y="551" text-anchor="middle" fill="#2B7A4B">done</text>
+    <text x="700" y="551" font-weight="400" fill="#5F4C1E">🔁 or a change re-runs a step</text>
+  </g>
+
+  <!-- AI badges -->
+  <g class="t" font-size="12.5" font-weight="600">
+    <rect x="478" y="200" width="0" height="0"/>
+    <rect x="468" y="392" width="88" height="24" rx="12" fill="#EEE7FB"/><text x="512" y="409" text-anchor="middle" fill="#6D3FC0">✦ calls AI</text>
+    <rect x="1072" y="392" width="88" height="24" rx="12" fill="#EEE7FB"/><text x="1116" y="409" text-anchor="middle" fill="#6D3FC0">✦ calls AI</text>
+  </g>
+
+  <!-- workers row -->
+  <g class="t">
+    <text x="934" y="608" font-size="13" font-weight="600" fill="#8A6A1E" letter-spacing="1.2">WORKERS · ONE PER ASSISTANT</text>
+  </g>
+  <g filter="url(#sh)">
+    <rect x="316" y="626" width="160" height="112" rx="12" fill="#fff" stroke="#E2BE73"/>
+    <rect x="486" y="626" width="160" height="112" rx="12" fill="#fff" stroke="#E2BE73"/>
+    <rect x="656" y="626" width="160" height="112" rx="12" fill="#fff" stroke="#E2BE73"/>
+    <rect x="826" y="626" width="160" height="112" rx="12" fill="#fff" stroke="#E2BE73"/>
+    <rect x="996" y="626" width="174" height="112" rx="12" fill="#fff" stroke="#E2BE73"/>
+  </g>
+  <g class="t">
+    <text x="332" y="656" font-size="16" font-weight="600" fill="#16181D">✦ @grok</text>
+    <text x="332" y="676" class="m" font-size="11.5" fill="#8A6A1E">workers/grok.ts</text>
+    <text x="332" y="700" font-size="13" fill="#5F4C1E">Searches X,</text>
+    <text x="332" y="718" font-size="13" fill="#5F4C1E">drafts posts</text>
+
+    <text x="502" y="656" font-size="16" font-weight="600" fill="#16181D">✦ @chatgpt</text>
+    <text x="502" y="676" class="m" font-size="11.5" fill="#8A6A1E">workers/chatgpt.ts</text>
+    <text x="502" y="700" font-size="13" fill="#5F4C1E">Images and</text>
+    <text x="502" y="718" font-size="13" fill="#5F4C1E">writing</text>
+
+    <text x="672" y="656" font-size="16" font-weight="600" fill="#16181D">✦ @claude</text>
+    <text x="672" y="676" class="m" font-size="11.5" fill="#8A6A1E">workers/claude.ts</text>
+    <text x="672" y="700" font-size="13" fill="#5F4C1E">Claude Code builds</text>
+    <text x="672" y="718" font-size="13" fill="#5F4C1E">and edits the site</text>
+
+    <text x="842" y="656" font-size="16" font-weight="600" fill="#16181D">Deployer</text>
+    <text x="842" y="676" class="m" font-size="11.5" fill="#8A6A1E">deploy/vercel.ts</text>
+    <text x="842" y="700" font-size="13" fill="#5F4C1E">Preview and</text>
+    <text x="842" y="718" font-size="13" fill="#5F4C1E">live links</text>
+
+    <text x="1012" y="656" font-size="16" font-weight="600" fill="#16181D">✦ Voice</text>
+    <text x="1012" y="676" class="m" font-size="11.5" fill="#8A6A1E">voice.ts</text>
+    <text x="1012" y="700" font-size="13" fill="#5F4C1E">Transcribes voice</text>
+    <text x="1012" y="718" font-size="13" fill="#5F4C1E">notes when needed</text>
+  </g>
+
+  <!-- task folder -->
+  <g filter="url(#sh)"><rect x="316" y="770" width="854" height="96" rx="14" fill="#FFFDF7" stroke="#E2BE73" stroke-dasharray="6 5"/></g>
+  <g class="t">
+    <text x="336" y="802" font-size="17" font-weight="600" fill="#16181D">Task folder · shared memory for every step</text>
+    <text x="336" y="834" class="m" font-size="13.5" fill="#8A6A1E">workspaces/&lt;task&gt;/  brief.md · task.json · assets/ · site/ · x-research.md · discussion.md</text>
+  </g>
+
+  <!-- arrows inside relay -->
+  <g stroke="#3A3F47" stroke-width="2.2" fill="none">
+    <path d="M248 450 L290 450 L290 260 L314 260" marker-end="url(#a)"/>   <!-- photon -> connector -->
+    <path d="M566 260 L598 260" marker-end="url(#a)"/>                     <!-- connector -> router -->
+    <path d="M680 330 L680 345 L441 345 L441 378" marker-end="url(#a)"/>   <!-- router -> planner -->
+    <path d="M850 330 L850 345 L1052 345 L1052 378" marker-end="url(#a)"/> <!-- router -> discussion -->
+    <path d="M566 455 L598 455" marker-end="url(#a)"/>                     <!-- planner -> runner -->
+    <path d="M750 570 L750 596 L396 596 L396 624" marker-end="url(#a)"/>   <!-- runner -> workers bus -->
+    <path d="M566 596 L566 624" marker-end="url(#a)"/>
+    <path d="M736 596 L736 624" marker-end="url(#a)"/>
+    <path d="M750 596 L906 596 L906 624" marker-end="url(#a)"/>
+  </g>
+  <!-- replies back out -->
+  <g stroke="#8A6A1E" stroke-width="2.2" fill="none" stroke-dasharray="7 6">
+    <path d="M598 300 L568 300" marker-end="url(#ab)"/>
+  </g>
+  <g class="t" font-size="12.5" fill="#8A6A1E"><text x="458" y="362">build</text><text x="1060" y="362">debate</text></g>
+  <!-- workers read/write the task folder -->
+  <g stroke="#B79A55" stroke-width="1.6" fill="none" stroke-dasharray="3 5">
+    <path d="M396 738 L396 768"/><path d="M566 738 L566 768"/><path d="M736 738 L736 768"/><path d="M906 738 L906 768"/>
+  </g>
+
+  <!-- services -->
+  <g filter="url(#sh)">
+    <rect x="1236" y="190" width="302" height="136" rx="14" fill="#fff" stroke="#E7C2B2"/>
+    <rect x="1236" y="346" width="302" height="136" rx="14" fill="#fff" stroke="#B9DCCD"/>
+    <rect x="1236" y="502" width="302" height="110" rx="14" fill="#fff" stroke="#CDD1D8"/>
+    <rect x="1236" y="632" width="302" height="110" rx="14" fill="#fff" stroke="#CDD1D8"/>
+  </g>
+  <g class="t">
+    <rect x="1236" y="190" width="8" height="136" rx="4" fill="#D97757"/>
+    <text x="1260" y="222" font-size="19" font-weight="600" fill="#16181D">Anthropic · Claude</text>
+    <text x="1260" y="248" font-size="14" fill="#4C5566">Haiku plans the steps</text>
+    <text x="1260" y="268" font-size="14" fill="#4C5566">Sonnet debates and builds</text>
+    <text x="1260" y="288" font-size="14" fill="#4C5566">via Claude Code on your login</text>
+    <text x="1260" y="312" class="m" font-size="12" fill="#B4573A">planner · @claude · discussion</text>
+
+    <rect x="1236" y="346" width="8" height="136" rx="4" fill="#10A37F"/>
+    <text x="1260" y="378" font-size="19" font-weight="600" fill="#16181D">OpenAI</text>
+    <text x="1260" y="404" font-size="14" fill="#4C5566">gpt-image-2 makes images</text>
+    <text x="1260" y="424" font-size="14" fill="#4C5566">gpt-5.5 writes and debates</text>
+    <text x="1260" y="444" font-size="14" fill="#4C5566">transcribes voice notes</text>
+    <text x="1260" y="468" class="m" font-size="12" fill="#0D7F63">@chatgpt · discussion · voice</text>
+
+    <rect x="1236" y="502" width="8" height="110" rx="4" fill="#3A3F47"/>
+    <text x="1260" y="534" font-size="19" font-weight="600" fill="#16181D">xAI · Grok</text>
+    <text x="1260" y="560" font-size="14" fill="#4C5566">grok-4.7 with x_search</text>
+    <text x="1260" y="590" class="m" font-size="12" fill="#3A3F47">@grok</text>
+
+    <rect x="1236" y="632" width="8" height="110" rx="4" fill="#111318"/>
+    <text x="1260" y="664" font-size="19" font-weight="600" fill="#16181D">Vercel</text>
+    <text x="1260" y="690" font-size="14" fill="#4C5566">Hosts preview and live sites</text>
+    <text x="1260" y="720" class="m" font-size="12" fill="#3A3F47">deployer</text>
+  </g>
+  <!-- relay -> services -->
+  <g stroke="#3A3F47" stroke-width="2.2" fill="none">
+    <path d="M1192 500 L1234 500" marker-end="url(#a)"/>
+  </g>
+  <g class="t"><text x="1196" y="488" font-size="12" fill="#5B6270">calls</text></g>
+
+  <!-- legend -->
+  <g class="t" font-size="15" fill="#3A3F47">
+    <rect x="60" y="918" width="88" height="24" rx="12" fill="#EEE7FB"/><text x="104" y="935" text-anchor="middle" font-size="12.5" font-weight="600" fill="#6D3FC0">✦ calls AI</text>
+    <text x="160" y="936">The part asks a model to think or make something</text>
+    <text x="620" y="936">No badge: plain code that decides order, passes outputs, and waits for you</text>
+    <line x1="60" y1="972" x2="110" y2="972" stroke="#3A3F47" stroke-width="2.2"/><text x="122" y="977">Work flowing in</text>
+    <line x1="300" y1="972" x2="350" y2="972" stroke="#8A6A1E" stroke-width="2.2" stroke-dasharray="7 6"/><text x="362" y="977">Replies going back to your phone</text>
+    <line x1="660" y1="972" x2="710" y2="972" stroke="#B79A55" stroke-width="1.6" stroke-dasharray="3 5"/><text x="722" y="977">Reads and writes the task folder</text>
+    <text x="60" y="1022" fill="#5B6270">About 1,500 lines of TypeScript, no runtime libraries: plain web requests plus the Claude Code and Vercel command-line tools. 39 tests.</text>
+  </g>
+</svg>
+</body></html>
