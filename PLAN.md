@@ -14,8 +14,8 @@ iPhone ⇄ Photon v2 (iMessage) ⇄ Relay server
 ## Milestones
 | # | Milestone | Done when | Needs from you |
 |---|---|---|---|
-| M0 | Scaffold: TypeScript, Photon v2 transport (from Tapback), fake phone for tests | `npm test` passes on the fake phone | nothing |
-| M1 | Echo loop | You text "ping", Relay texts "pong" | Photon project ID + API key (already have them) |
+| M0 ✅ | Scaffold: TypeScript, Photon v2 transport (from Tapback), fake phone for tests | `npm test` passes on the fake phone | nothing |
+| M1 ✅ | Echo loop | You text "ping", Relay texts "pong" | Photon project ID + API key (already have them) |
 | M2 | Coordinator | A brief with @mentions comes back as a numbered plan | nothing (uses your Claude login) |
 | M3 | Task record + workspace | Every step's status lives in `task.json`, and Relay texts progress | nothing |
 | M4 | @claude worker | Claude Code builds a site in the task workspace | nothing |
@@ -26,6 +26,9 @@ iPhone ⇄ Photon v2 (iMessage) ⇄ Relay server
 | M9 | Demo hardening | Rehearsed end to end, timeouts, backup recording | nothing |
 
 **For tonight:** M0–M6 is the core demo, with M7–M8 if time allows. The animated concept covers anything unfinished.
+
+## Status
+- **M0–M1 done:** "ping" → "pong 🏓" verified from the owner's iPhone over Photon v2.
 
 ## Rules
 - The coordinator assigns each step explicitly. Workers never talk to each other.
