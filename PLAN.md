@@ -22,7 +22,7 @@ iPhone ⇄ Photon v2 (iMessage) ⇄ Relay server
 | M5 ✅ | Preview link | A preview URL arrives in iMessage | Vercel token (optional; otherwise a temporary tunnel) |
 | M6 ✅ | @chatgpt worker + handoff | Generated image arrives in the thread and is used by @claude | OpenAI API key |
 | M7 ✅ | Revisions | Replying "bigger headline" produces preview v2 | nothing |
-| M8 | @grok post + approval gate | "ship it" deploys, and @grok's draft comes back with a one-tap X link | xAI API key |
+| M8 ✅ | @grok X search + post | "ship it" deploys, and @grok's draft comes back with a one-tap X link | xAI API key |
 | M9 | Demo hardening | Rehearsed end to end, timeouts, backup recording | nothing |
 
 **For tonight:** M0–M6 is the core demo, with M7–M8 if time allows. The animated concept covers anything unfinished.
@@ -34,6 +34,7 @@ iPhone ⇄ Photon v2 (iMessage) ⇄ Relay server
 - **M5 done:** after building, @claude deploys a public Vercel preview (`<task>-preview.vercel.app`, sent as its own message for a link card); after the owner's OK the publish step deploys `<task>.vercel.app`. Verified end to end from the iPhone.
 - **M6 done:** @chatgpt makes the hero image with `gpt-image-2` (~15 s), Relay sends it into the thread via a Photon attachment, and @claude builds with it. Images are copied into `site/assets` so they deploy.
 - **M7 done:** during review, any reply other than "ok" revises the site in place (~25 s) and sends v2; image changes re-run @chatgpt first. A failed change keeps the last good version.
+- **M8 done:** @grok searches X with xAI's `x_search` (handle filters, image understanding; found @PhotonHQ's pitch-night post in ~23 s), hands findings to @chatgpt, and drafts the launch post with a one-tap X intent link. Verified end to end from the iPhone with all four assistants.
 
 ## Rules
 - The coordinator assigns each step explicitly. Workers never talk to each other.
