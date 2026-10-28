@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { basename, extname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import type { Transcribe } from "../voice.ts";
 import type { InboundHandler, Phone } from "./phone.ts";
 
 export type PhotonConfig = {
@@ -14,6 +15,8 @@ export type PhotonConfig = {
   owner: string;
   origin?: string;
   pollMs?: number;
+  /** Used when a voice note arrives without Apple's transcript. */
+  transcribe?: Transcribe;
 };
 
 type PhotonMessage = {
@@ -23,7 +26,7 @@ type PhotonMessage = {
   sentBy?: { id?: string; kind?: string; handle?: string };
   receivedBy?: { id?: string };
   space?: { id?: string };
-  content?: { type?: string; text?: string };
+  content?: { type?: string; text?: string; attachmentId?: string; metadata?: { voice?: { transcript?: string } } };
 };
 
 const MIME: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif" };
@@ -93,6 +96,17 @@ export class PhotonPhone implements Phone {
     return this.post({ type: "attachment", attachmentId: attachment.id, ...(caption && { metadata: { caption } }) });
   }
 
+  // Shared lines accept typing updates on the space endpoint (not as a message, and tapbacks not at all).
+  async typing(on: boolean) {
+    if (!this.spaceId || !this.agentId) return;
+    const url = this.endpoint.replace(/\/messages$/, `/spaces/${encodeURIComponent(this.spaceId)}/typing`);
+    await fetch(url, {
+      method: "POST",
+      headers: { ...this.headers, "Content-Type": "application/json", "Idempotency-Key": randomUUID() },
+      body: JSON.stringify({ senderId: this.agentId, typing: on }),
+    }).catch((err) => console.error("[photon] typing failed:", err.message));
+  }
+
   private async post(content: object) {
     if (!this.spaceId || !this.agentId) throw new Error("No iMessage thread yet: text your Photon line once first");
     const res = await fetch(this.endpoint, {
@@ -107,6 +121,27 @@ export class PhotonPhone implements Phone {
   async close() {
     this.running = false;
     await this.loop;
+  }
+
+  /** Apple's transcript when there is one; otherwise downloads the audio and transcribes it. */
+  private async voiceText(m: PhotonMessage): Promise<string | undefined> {
+    const transcript = m.content?.metadata?.voice?.transcript;
+    if (transcript?.trim()) return transcript;
+    const id = m.content?.attachmentId;
+    if (!id || !this.config.transcribe) {
+      await this.send("🎙 I got a voice note but couldn't read it. Could you type that?").catch(() => {});
+      return undefined;
+    }
+    try {
+      const res = await fetch(this.endpoint.replace(/\/messages$/, `/attachments/${encodeURIComponent(id)}/content`), { headers: this.headers });
+      if (!res.ok) throw new Error(`download failed: HTTP ${res.status}`);
+      const audio = Buffer.from(await res.arrayBuffer());
+      return await this.config.transcribe(audio, res.headers.get("content-type") ?? "audio/x-caf");
+    } catch (err) {
+      console.error("[photon] voice note failed:", err);
+      await this.send("🎙 I couldn't make out that voice note. Could you type it?").catch(() => {});
+      return undefined;
+    }
   }
 
   private isOwner(m: PhotonMessage) {
@@ -132,9 +167,13 @@ export class PhotonPhone implements Phone {
       this.since = new Date(Date.parse(m.createdAt) - 2_000).toISOString();
       this.spaceId = m.space?.id ?? this.spaceId;
       this.agentId = m.receivedBy?.id ?? this.agentId;
-      if (!deliver || m.content?.type !== "text" || !m.content.text) continue;
+      if (!deliver) continue;
+      // Voice notes arrive with Apple's transcript, so they work just like typed texts.
+      const voice = m.content?.type === "voice";
+      const text = voice ? await this.voiceText(m) : m.content?.type === "text" ? m.content.text : undefined;
+      if (!text?.trim()) continue;
       try {
-        await this.handler?.({ id: m.id, text: m.content.text, replyToId: m.parentMessageId });
+        await this.handler?.({ id: m.id, text, replyToId: m.parentMessageId, voice });
       } catch (err) {
         console.error("[relay] handler failed:", err);
       }

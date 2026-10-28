@@ -74,7 +74,7 @@ export class GrokWorker implements Worker {
   }
 
   private async search(ctx: StepContext): Promise<StepResult> {
-    const { task, step } = ctx;
+    const { task, step, revision } = ctx;
     const handles = xHandles(`${step.action} ${task.brief}`, this.opts.ownerHandle);
     const tool: Record<string, unknown> = { type: "x_search", enable_image_understanding: true };
     if (handles.length) tool.allowed_x_handles = handles;
@@ -82,7 +82,7 @@ export class GrokWorker implements Worker {
       const out = readResponse(
         await this.respond(
           `You are @grok, one worker coordinated by Relay. Search X for this step: ${step.action}.
-The user's brief: "${task.brief}".
+The user's brief: "${task.brief}".${revision ? `\nThe user saw your last findings and asked: "${revision}". Search again with that in mind.` : ""}
 Answer for a text message: at most 4 short lines. Name the posts you found (who, when, what they say) and describe any images in them that could inspire a design. Cite the posts.`,
           [tool],
         ),
@@ -97,7 +97,7 @@ Answer for a text message: at most 4 short lines. Name the posts you found (who,
   }
 
   private async draftPost(ctx: StepContext): Promise<StepResult> {
-    const { task, step, inputs } = ctx;
+    const { task, step, inputs, revision } = ctx;
     const live = inputs.map((i) => i.link).filter((l): l is string => Boolean(l) && !l!.includes("-preview.")).at(-1);
     const context = inputs.map((i) => `- step ${i.step} (@${i.worker}): ${i.summary ?? ""}`).join("\n");
     try {
@@ -108,7 +108,7 @@ The user's brief: "${task.brief}".
 What the other workers made:
 ${context || "- nothing yet"}
 ${live ? `Include this link at the end: ${live}` : ""}
-Under 260 characters, plain text, at most one emoji and two hashtags. Reply with the post text only.`,
+${revision ? `The user saw your last draft and asked: "${revision}".\n` : ""}Under 260 characters, plain text, at most one emoji and two hashtags. Reply with the post text only.`,
         ),
       );
       const post = plainText(out.text).replace(/^["“]|["”]$/g, "").trim();

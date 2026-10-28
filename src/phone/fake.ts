@@ -3,6 +3,7 @@ import type { Inbound, InboundHandler, Phone } from "./phone.ts";
 
 export class FakePhone implements Phone {
   readonly sent: { id: string; text: string; image?: string }[] = [];
+  typingOn = false;
   private handler?: InboundHandler;
   private next = 0;
 
@@ -18,14 +19,19 @@ export class FakePhone implements Phone {
     return id;
   }
 
+  async typing(on: boolean) {
+    this.typingOn = on;
+  }
+
   onMessage(handler: InboundHandler) {
     this.handler = handler;
   }
 
   /** Simulates the owner texting Relay; resolves once the handler has finished. */
-  async deliver(text: string, replyToId?: string) {
-    const msg: Inbound = { id: `in-${++this.next}`, text, replyToId };
+  async deliver(text: string, opts: { replyToId?: string; voice?: boolean } = {}) {
+    const msg: Inbound = { id: `in-${++this.next}`, text, ...opts };
     await this.handler?.(msg);
+    return msg.id;
   }
 
   get last() {

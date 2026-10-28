@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FakePhone } from "../src/phone/fake.ts";
 import type { Plan, Planner } from "../src/plan.ts";
-import { attachRelay } from "../src/relay.ts";
+import { attachRelay, commandOf, normalizeVoice } from "../src/relay.ts";
 import { TaskRunner } from "../src/runner.ts";
 import type { Worker } from "../src/workers/worker.ts";
 
@@ -75,7 +75,7 @@ test("a brief is planned, run, paused for review, then finished on ok", async ()
   assert.deepEqual(texts(phone).slice(-3), [
     "✅ 2. Built the site",
     "https://site-preview.vercel.app", // its own message, so iMessage shows a link card
-    "👀 Your turn: review the site.\nReply “ok” to continue, or tell me what to change.",
+    "👀 Your turn: review the site.\n👍 to continue · 🔁 for another take · 👎 to stop\nOr tell me what to change, by text or voice note.",
   ]);
   // The image went into the thread before @claude started on it.
   const imageAt = phone.sent.findIndex((m) => m.image?.endsWith("assets/hero.png"));
@@ -146,7 +146,7 @@ test("a change during review re-runs the build and asks again", async () => {
     "⏳ @claude: revising site…",
     "✅ 2. Made the headline bigger",
     "https://site-preview.vercel.app",
-    "👀 That's v2. Reply “ok” to continue, or send more changes.",
+    "👀 That's v2. Reply 👍 to continue, or send more changes.",
   ]);
   assert.deepEqual(revisions.at(-1), { worker: "claude", revision: "make the headline bigger" });
   assert.ok(runner.waitingOnYou, "still in review");
@@ -210,4 +210,89 @@ test("a failed change keeps the previous version and stays in review", async () 
   assert.match(phone.last ?? "", /The change didn't work: timed out\nThe previous version is still there/);
   assert.equal(runner.active!.steps[1].status, "done");
   assert.ok(runner.waitingOnYou);
+});
+
+test("one-emoji and spoken replies read as commands", () => {
+  assert.equal(commandOf("👍"), "approve");
+  assert.equal(commandOf("❤️"), "approve");
+  assert.equal(commandOf("Ship it."), "approve");
+  assert.equal(commandOf("🔁"), "redo");
+  assert.equal(commandOf("Try again!"), "redo");
+  assert.equal(commandOf("👎"), "stop");
+  assert.equal(commandOf("❓"), "status");
+  assert.equal(commandOf("make the headline bigger"), undefined);
+});
+
+test("voice transcripts get their @tags back, including common mishearings", () => {
+  assert.equal(normalizeVoice("At Claude build a site and hey chat GPT make an image"), "@claude build a site and @chatgpt make an image");
+  assert.equal(normalizeVoice("Add crock find put on HQ's latest post"), "@grok find put on HQ's latest post");
+  assert.equal(normalizeVoice("At croc find photo on HQ's latest post"), "@grok find photo on HQ's latest post");
+  assert.equal(normalizeVoice("Add Clock, build a one-page site"), "@claude, build a one-page site");
+});
+
+test("a voice note without a recognisable tag is still planned, marked as speech", async () => {
+  let brief = "";
+  const { phone, runner } = await setup({ plan: async (b) => ((brief = b), samplePlan) });
+  await phone.deliver("find the latest post from photo on HQ", { voice: true });
+  await runner.settled;
+  assert.match(brief, /^\(voice note, transcribed; names may be misheard\) find the latest post/);
+});
+
+test("👍 approves, a voice note revises, and the typing bubble shows while workers run", async () => {
+  const { phone, runner, revisions } = await setup();
+  let typedDuringRun = false;
+  const original = phone.typing.bind(phone);
+  phone.typing = async (on) => { if (on) typedDuringRun = true; return original(on); };
+
+  await phone.deliver("at claude build a site", { voice: true });
+  await runner.settled;
+  assert.match(phone.sent[0].text, /^🎙 Heard: “@claude build a site”/);
+  assert.ok(typedDuringRun, "typing was shown while a worker ran");
+  assert.equal(phone.typingOn, false, "and hidden afterwards");
+
+  await phone.deliver("Make the headline bigger.", { voice: true });
+  await runner.settled;
+  assert.equal(revisions.at(-1)?.revision, "Make the headline bigger.");
+
+  await phone.deliver("👍");
+  await runner.settled;
+  assert.match(phone.last ?? "", /^🎉 Done/);
+});
+
+test("🔁 asks the reviewed step for another take, 👎 stops the task", async () => {
+  const { phone, runner, revisions } = await setup();
+  await phone.deliver("@claude build a site");
+  await runner.settled;
+  await phone.deliver("🔁");
+  await runner.settled;
+  assert.match(revisions.at(-1)?.revision ?? "", /fresh, noticeably different take/);
+
+  await phone.deliver("👎");
+  assert.match(phone.last ?? "", /^🛑 Stopped “Agent night site”/);
+  assert.equal(runner.active, undefined);
+  const record = JSON.parse(await readFile(join(runner.lastTask!.dir, "task.json"), "utf8"));
+  assert.deepEqual(record.steps.map((s: { status: string }) => s.status), ["done", "done", "skipped", "skipped"]);
+});
+
+test("reviewing @grok's findings revises the search, not the site", async () => {
+  const phone = new FakePhone();
+  const asked: { worker: string; revision?: string }[] = [];
+  const runner = new TaskRunner(phone, {
+    chatgpt: done("img"),
+    claude: done("site"),
+    grok: { run: async (ctx) => (asked.push({ worker: "grok", revision: ctx.revision }), { status: "done", summary: "found posts" }) },
+  });
+  const plan: Plan = {
+    title: "Research",
+    steps: [
+      { id: 1, worker: "grok", action: "find replies on X", output: "replies", uses: [] },
+      { id: 2, worker: "you", action: "review the replies found", output: "approval", uses: [1] },
+    ],
+  };
+  attachRelay({ phone, planner: { plan: async () => plan }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "relay-test-")) });
+  await phone.deliver("@grok find replies");
+  await runner.settled;
+  await phone.deliver("only ones from this week");
+  await runner.settled;
+  assert.deepEqual(asked.at(-1), { worker: "grok", revision: "only ones from this week" });
 });

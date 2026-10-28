@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { PhotonPhone } from "./phone/photon.ts";
 import { ClaudePlanner } from "./planner/claude.ts";
 import { attachRelay } from "./relay.ts";
+import { openAITranscriber } from "./voice.ts";
 import { TaskRunner } from "./runner.ts";
 import { VercelDeployer } from "./deploy/vercel.ts";
 import { ChatGPTWorker } from "./workers/chatgpt.ts";
@@ -20,6 +21,7 @@ const phone = new PhotonPhone({
   projectId: required("PHOTON_PROJECT_ID"),
   apiKey: required("PHOTON_API_KEY"),
   owner: required("OWNER_PHONE"),
+  transcribe: process.env.OPENAI_API_KEY ? openAITranscriber(process.env.OPENAI_API_KEY) : undefined,
 });
 const runner = new TaskRunner(phone, {
   claude: new ClaudeCodeWorker({ deployer: process.env.VERCEL_TOKEN ? new VercelDeployer(process.env.VERCEL_TOKEN) : undefined }),

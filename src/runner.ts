@@ -60,7 +60,7 @@ export class TaskRunner {
     if (!task || !review || this.revising) return false;
     const build = this.reviewTarget(task, review);
     if (!build) return false;
-    const image = ABOUT_IMAGE.test(request)
+    const image = build.worker === "claude" && ABOUT_IMAGE.test(request)
       ? task.steps.find((s) => s.worker === "chatgpt" && s.status === "done" && s.id < build.id && s.files?.some((f) => f.startsWith("assets/")))
       : undefined;
 
@@ -70,11 +70,11 @@ export class TaskRunner {
       for (const step of image ? [image, build] : [build]) {
         const revision = step === build && image ? `${request} (a new image was just made for this; use it)` : request;
         const ok = await this.runStep(task, step, revision);
-        if (!ok) return; // runStep reported the failure; stay in review so you can try again
+        if (!ok || this.active !== task) return; // a failure was reported, or you stopped the task
       }
       build.version = (build.version ?? 1) + 1;
       await saveTask(task, `revision ${build.version}: ${request}`);
-      await this.phone.send(`👀 That's v${build.version}. Reply “ok” to continue, or send more changes.`);
+      await this.phone.send(`👀 That's v${build.version}. Reply 👍 to continue, or send more changes.`);
     })()
       .catch(async (err) => {
         console.error("[relay] revision failed:", err);
@@ -84,17 +84,27 @@ export class TaskRunner {
     return true;
   }
 
-  /** The build step a review is looking at: the latest claude step it depends on, directly or not. */
+  /** The step a review is looking at: the nearest finished worker step it depends on, or the latest one before it. */
   private reviewTarget(task: Task, review: TaskStep): TaskStep | undefined {
     const byId = new Map(task.steps.map((s) => [s.id, s]));
     const queue = [...review.uses];
     while (queue.length) {
       const step = byId.get(queue.shift()!);
       if (!step) continue;
-      if (step.worker === "claude" && step.status === "done") return step;
+      if (step.worker !== "you" && step.status === "done") return step;
       queue.push(...step.uses);
     }
-    return task.steps.filter((s) => s.worker === "claude" && s.status === "done" && s.id < review.id).at(-1);
+    return task.steps.filter((s) => s.worker !== "you" && s.status === "done" && s.id < review.id).at(-1);
+  }
+
+  /** Stops the active task; whatever was made stays in the task folder. */
+  stop() {
+    const task = this.active;
+    if (!task) return undefined;
+    for (const s of task.steps) if (s.status === "waiting" || s.status === "needs_you") s.status = "skipped";
+    this.active = undefined;
+    void saveTask(task, "stopped by you");
+    return task;
   }
 
   /** Runs one worker step (optionally as a revision), records it, and texts the result. */
@@ -104,7 +114,14 @@ export class TaskRunner {
     await saveTask(task, `step ${step.id} started${revision ? " (revision)" : ""}`);
     await this.phone.send(`⏳ @${step.worker}: ${revision ? `revising ${step.output}` : step.action}…`);
 
-    const result = await this.workers[step.worker].run({ task, step, inputs: this.inputsFor(task, step), revision });
+    await this.phone.typing(true);
+    const keepTyping = setInterval(() => void this.phone.typing(true), 20_000);
+    const result = await this.workers[step.worker]
+      .run({ task, step, inputs: this.inputsFor(task, step), revision })
+      .finally(() => {
+        clearInterval(keepTyping);
+        void this.phone.typing(false);
+      });
     step.status = result.status === "failed" && revision ? "done" : result.status; // a failed revision keeps the last good version
     step.summary = result.status === "failed" && revision ? step.summary : result.summary;
     if (result.files) step.files = result.files;
@@ -152,7 +169,7 @@ The task is stopped.`,
       if (step.worker === "you") {
         step.status = "needs_you";
         await saveTask(task, `step ${step.id} waiting on you`);
-        await this.phone.send(`👀 Your turn: ${step.action}.\nReply “ok” to continue, or tell me what to change.`);
+        await this.phone.send(`👀 Your turn: ${step.action}.\n👍 to continue · 🔁 for another take · 👎 to stop\nOr tell me what to change, by text or voice note.`);
         return;
       }
 
@@ -160,6 +177,7 @@ The task is stopped.`,
         this.active = undefined;
         return;
       }
+      if (this.active !== task) return; // stopped while the step was running
     }
 
     await saveTask(task, "finished");

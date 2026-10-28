@@ -22,6 +22,7 @@ Rules:
 - Keep X handles the user names (like @photonHQ) in the grok step's action, so the search can target them.
 - A post that announces something comes after it is live, and uses that step.
 - Keep "action" a short lowercase imperative (under 8 words) and "output" a 1-3 word noun.
+- Briefs marked as voice notes come from speech-to-text, so names may be misheard: "croc", "crock" or "rock" mean grok, "clock" or "cloud" mean claude, "chat GPT" means chatgpt, and "photon HQ", "put on HQ" or "photo on HQ" mean the X account @photonHQ. Plan what the user meant.
 - If the brief is too unclear to plan, return no steps and one short clarifying question.`;
 
 export class ClaudePlanner implements Planner {

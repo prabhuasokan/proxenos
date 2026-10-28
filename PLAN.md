@@ -35,6 +35,7 @@ iPhone ⇄ Photon v2 (iMessage) ⇄ Relay server
 - **M6 done:** @chatgpt makes the hero image with `gpt-image-2` (~15 s), Relay sends it into the thread via a Photon attachment, and @claude builds with it. Images are copied into `site/assets` so they deploy.
 - **M7 done:** during review, any reply other than "ok" revises the site in place (~25 s) and sends v2; image changes re-run @chatgpt first. A failed change keeps the last good version.
 - **M8 done:** @grok searches X with xAI's `x_search` (handle filters, image understanding; found @PhotonHQ's pitch-night post in ~23 s), hands findings to @chatgpt, and drafts the launch post with a one-tap X intent link. Verified end to end from the iPhone with all four assistants.
+- **Quick replies:** Photon's shared line can't send or receive tapbacks (tested both ways), so one-emoji replies stand in: 👍 ❤️ ✅ 🚀 approve, 🔁 another take, 👎 stop, ❓ status. A typing bubble shows while workers run, and changes apply to whichever step is under review. Voice notes work too (Apple's transcript, or OpenAI transcription when there's none), but misheard names make them unreliable for briefs.
 
 ## Rules
 - The coordinator assigns each step explicitly. Workers never talk to each other.
@@ -43,5 +44,6 @@ iPhone ⇄ Photon v2 (iMessage) ⇄ Relay server
 - Secrets live in `.env`, which is never committed.
 
 ## Open questions
+- **Photon:** deliver tapbacks to agents (inbound) and allow sending them on shared lines.
 - **Muse:** what product is it, and what does it expose (API, app, share links)?
 - **ChatGPT context:** reading share links needs a test (M6+).
