@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FakePhone } from "../src/phone/fake.ts";
 import type { Plan, Planner } from "../src/plan.ts";
-import { attachProxenos, commandOf, normalizeVoice } from "../src/proxenos.ts";
+import { attachProxenos, commandOf, isOnlySymbols, normalizeVoice } from "../src/proxenos.ts";
 import { TaskRunner } from "../src/runner.ts";
 import type { Worker } from "../src/workers/worker.ts";
 
@@ -295,4 +295,34 @@ test("reviewing @grok's findings revises the search, not the site", async () => 
   await phone.deliver("only ones from this week");
   await runner.settled;
   assert.deepEqual(asked.at(-1), { worker: "grok", revision: "only ones from this week" });
+});
+
+test("skin-toned emoji from an iPhone still read as commands", () => {
+  assert.equal(commandOf("👍🏻"), "approve");
+  assert.equal(commandOf("👍🏽"), "approve");
+  assert.equal(commandOf("👎🏻"), "stop");
+  assert.equal(commandOf("👎🏿"), "stop");
+  assert.equal(commandOf("❤️"), "approve");
+  assert.equal(commandOf("👌🏼"), "approve");
+});
+
+test("an emoji-only reply that isn't a command doesn't start a revision", async () => {
+  const { phone, runner, revisions } = await setup();
+  await phone.deliver("@claude build a site");
+  await runner.settled;
+  const before = revisions.length;
+  await phone.deliver("🤔");
+  assert.match(phone.last ?? "", /^I didn't catch that/);
+  assert.equal(revisions.length, before);
+  assert.ok(isOnlySymbols("🤔!") && !isOnlySymbols("bigger 🔥"));
+});
+
+test("👎🏻 during review stops the task instead of revising", async () => {
+  const { phone, runner, revisions } = await setup();
+  await phone.deliver("@claude build a site");
+  await runner.settled;
+  const before = revisions.length;
+  await phone.deliver("👎🏻");
+  assert.match(phone.last ?? "", /^🛑 Stopped/);
+  assert.equal(revisions.length, before);
 });

@@ -36,8 +36,19 @@ const COMMANDS: [Command, RegExp][] = [
 
 /** Reads a reply as a command, forgiving case, trailing punctuation and voice-note capitalisation. */
 export function commandOf(text: string): Command | undefined {
-  const t = text.trim().toLowerCase().replace(/[.!,]+$/g, "").replace(/\s+/g, " ").replace(/️/g, "");
-  return COMMANDS.find(([, re]) => re.test(t) || re.test(`${t}️`))?.[0];
+  // iPhones send 👍🏻 with a skin-tone modifier and often a variation selector; ignore both.
+  const t = text
+    .trim()
+    .toLowerCase()
+    .replace(/[\u{1F3FB}-\u{1F3FF}\uFE0F]/gu, "")
+    .replace(/[.!,]+$/g, "")
+    .replace(/\s+/g, " ");
+  return COMMANDS.find(([, re]) => re.test(t) || re.test(`${t}\uFE0F`))?.[0];
+}
+
+/** True for a reply that's only emoji or punctuation, with no words to act on. */
+export function isOnlySymbols(text: string) {
+  return !/[\p{L}\p{N}]/u.test(text);
 }
 
 // How speech-to-text tends to hear the assistant names after "at" ("Add crock" for "@grok").
@@ -134,6 +145,9 @@ export function attachProxenos({ phone, planner, runner, workspaceRoot, discuss 
     if (runner.waitingOnYou) {
       // No separate acknowledgements: Photon may deliver them after the next step's text.
       if (command === "approve") return void runner.approve();
+      if (!command && isOnlySymbols(text)) {
+        return void (await phone.send("I didn't catch that. 👍 continue · 🔁 another take · 👎 stop, or describe the change."));
+      }
       const request = command === "redo" ? "try a fresh, noticeably different take" : text;
       if (runner.revise(request)) return;
       return void (await phone.send("There's nothing to change yet. Reply 👍 to continue."));
