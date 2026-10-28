@@ -51,7 +51,7 @@ export class GrokWorker implements Worker {
   private readonly opts: Required<Omit<GrokOptions, "ownerHandle">> & { ownerHandle?: string };
 
   constructor(opts: GrokOptions) {
-    this.opts = { model: process.env.RELAY_GROK_MODEL ?? "grok-4.7", baseUrl: "https://api.x.ai/v1", ...opts };
+    this.opts = { model: process.env.PROXENOS_GROK_MODEL ?? "grok-4.7", baseUrl: "https://api.x.ai/v1", ...opts };
   }
 
   run(ctx: StepContext): Promise<StepResult> {
@@ -81,7 +81,7 @@ export class GrokWorker implements Worker {
     try {
       const out = readResponse(
         await this.respond(
-          `You are @grok, one worker coordinated by Relay. Search X for this step: ${step.action}.
+          `You are @grok, one worker coordinated by Proxenos. Search X for this step: ${step.action}.
 The user's brief: "${task.brief}".${revision ? `\nThe user saw your last findings and asked: "${revision}". Search again with that in mind.` : ""}
 Answer for a text message: at most 4 short lines. Name the posts you found (who, when, what they say) and describe any images in them that could inspire a design. Cite the posts.`,
           [tool],

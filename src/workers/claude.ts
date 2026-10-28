@@ -51,7 +51,7 @@ export function buildPrompt({ task, step, inputs, revision }: StepContext, asset
   const images = assets.length
     ? `Use these images from earlier steps: ${assets.map((a) => `./${a}`).join(", ")}. Reference them from site/index.html as ${assets.map((a) => `"${a.replace(/^site\//, "")}"`).join(", ")}.`
     : "No images were provided; make tasteful CSS or inline SVG artwork instead of referencing missing files.";
-  return `You are @claude, one of the workers coordinated by Relay.
+  return `You are @claude, one of the workers coordinated by Proxenos.
 
 Task: ${task.title}
 The user's brief: ${task.brief}
@@ -80,7 +80,7 @@ export class ClaudeCodeWorker implements Worker {
   private readonly deployer?: Deployer;
 
   constructor(opts: { deployer?: Deployer; model?: string } = {}) {
-    this.model = opts.model ?? process.env.RELAY_BUILDER_MODEL ?? "sonnet";
+    this.model = opts.model ?? process.env.PROXENOS_BUILDER_MODEL ?? "sonnet";
     this.deployer = opts.deployer;
   }
 
@@ -121,7 +121,7 @@ export class ClaudeCodeWorker implements Worker {
       const url = await this.deployer.deploy(join(ctx.task.dir, "site"), `${ctx.task.title} preview`);
       return `${url}?v=${Date.now().toString(36)}`; // a fresh query so iMessage shows the new version's card
     } catch (err) {
-      console.error("[relay] preview deploy failed:", err);
+      console.error("[proxenos] preview deploy failed:", err);
       return undefined;
     }
   }

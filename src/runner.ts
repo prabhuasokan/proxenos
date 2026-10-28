@@ -77,7 +77,7 @@ export class TaskRunner {
       await this.phone.send(`👀 That's v${build.version}. Reply 👍 to continue, or send more changes.`);
     })()
       .catch(async (err) => {
-        console.error("[relay] revision failed:", err);
+        console.error("[proxenos] revision failed:", err);
         await this.phone.send("⚠️ That change didn't go through. Try again, or reply “ok” to continue as is.");
       })
       .finally(() => (this.revising = false));
@@ -139,14 +139,14 @@ The task is stopped.`,
       return false;
     }
     await this.phone.send(`${result.status === "done" ? "✅" : "⏭"} ${step.id}. ${result.summary}`);
-    if (result.image) await this.phone.sendImage(join(task.dir, result.image)).catch((err) => console.error("[relay] image send failed:", err));
+    if (result.image) await this.phone.sendImage(join(task.dir, result.image)).catch((err) => console.error("[proxenos] image send failed:", err));
     if (result.link) await this.phone.send(result.link); // alone, so iMessage renders a link card
     return true;
   }
 
   private kick() {
     this.settled = this.advance().catch(async (err) => {
-      console.error("[relay] runner failed:", err);
+      console.error("[proxenos] runner failed:", err);
       await this.phone.send("⚠️ Something broke while running the task. It's stopped; send a new brief to try again.");
       this.active = undefined;
     });

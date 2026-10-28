@@ -24,7 +24,7 @@ async function fakeOpenAI(reply: (path: string) => { status?: number; body: obje
 }
 
 async function task(): Promise<Task> {
-  const dir = await mkdtemp(join(tmpdir(), "relay-gpt-"));
+  const dir = await mkdtemp(join(tmpdir(), "proxenos-gpt-"));
   return { id: "t", title: "Agent night", brief: "@chatgpt make a hero image", createdAt: "", dir, steps: [], history: [] };
 }
 const step = (action: string, output: string): TaskStep => ({ id: 1, worker: "chatgpt", action, output, uses: [], status: "running" });

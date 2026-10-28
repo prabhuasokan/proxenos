@@ -23,7 +23,7 @@ async function fakeXai(answer: { text: string; urls?: string[] }) {
 }
 
 async function task(brief: string): Promise<Task> {
-  return { id: "t", title: "Agent night", brief, createdAt: "", dir: await mkdtemp(join(tmpdir(), "relay-grok-")), steps: [], history: [] };
+  return { id: "t", title: "Agent night", brief, createdAt: "", dir: await mkdtemp(join(tmpdir(), "proxenos-grok-")), steps: [], history: [] };
 }
 const step = (action: string): TaskStep => ({ id: 1, worker: "grok", action, output: "findings", uses: [], status: "running" });
 

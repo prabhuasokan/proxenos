@@ -12,11 +12,11 @@ const run = promisify(execFile);
 export type Transcribe = (audio: Buffer, contentType: string) => Promise<string | undefined>;
 
 // Names the transcriber would otherwise mishear ("Add Clock" for "At Claude").
-const HINT = "Voice commands to Relay that tag AI assistants: at Claude, at ChatGPT, at Grok. Words like ship it, redo, stop, headline, preview.";
+const HINT = "Voice commands to Proxenos that tag AI assistants: at Claude, at ChatGPT, at Grok. Words like ship it, redo, stop, headline, preview.";
 
-export function openAITranscriber(apiKey: string, model = process.env.RELAY_TRANSCRIBE_MODEL ?? "gpt-4o-mini-transcribe"): Transcribe {
+export function openAITranscriber(apiKey: string, model = process.env.PROXENOS_TRANSCRIBE_MODEL ?? "gpt-4o-mini-transcribe"): Transcribe {
   return async (audio, contentType) => {
-    const dir = await mkdtemp(join(tmpdir(), "relay-voice-"));
+    const dir = await mkdtemp(join(tmpdir(), "proxenos-voice-"));
     try {
       let file = join(dir, "voice.m4a");
       if (/caf/i.test(contentType)) {

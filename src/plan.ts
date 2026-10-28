@@ -75,7 +75,7 @@ export function validatePlan(plan: Plan): string | undefined {
   return undefined;
 }
 
-/** The plan as Relay texts it. */
+/** The plan as Proxenos texts it. */
 export function formatPlan(plan: Plan): string {
   if (plan.question) return plan.question;
   const lines = plan.steps.map((s, i) => {

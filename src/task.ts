@@ -61,7 +61,7 @@ const ICON: Record<StepStatus, string> = {
   failed: "⚠️",
 };
 
-/** The task as Relay texts it when you ask for "status". */
+/** The task as Proxenos texts it when you ask for "status". */
 export function formatStatus(task: Task) {
   const lines = task.steps.map((s) => `${ICON[s.status]} ${s.id}. ${s.action}`);
   return [`📋 ${task.title}`, ...lines].join("\n");

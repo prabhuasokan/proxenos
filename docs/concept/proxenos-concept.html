@@ -1,4 +1,4 @@
-<title>Relay Concept</title>
+<title>Proxenos Concept</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -178,17 +178,17 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   <header>
     <div class="brand">
       <span class="tag">Concept · Photon pitch night</span>
-      <h1>Relay</h1>
+      <h1>Proxenos</h1>
       <p>A coordinator in iMessage that hands work between the AI assistants you already use. One brief, several workers, one thread.</p>
     </div>
   </header>
 
   <section class="stage">
     <div class="phone-col">
-      <div class="phone" aria-label="iMessage conversation with Relay">
+      <div class="phone" aria-label="iMessage conversation with Proxenos">
         <div class="screen">
           <div class="status"><span>9:41</span><span class="island"></span><span class="bars">●●● 100%</span></div>
-          <div class="thread-head"><div class="avatar">R</div><span class="name">Relay ›</span></div>
+          <div class="thread-head"><div class="avatar">P</div><span class="name">Proxenos ›</span></div>
           <div class="thread" id="thread" aria-live="polite"></div>
           <div class="inputbar"><span class="plus">+</span><span class="field">iMessage</span></div>
         </div>
@@ -201,7 +201,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       </div>
     </div>
 
-    <aside class="record" aria-label="Relay task record">
+    <aside class="record" aria-label="Proxenos task record">
       <div class="record-head">
         <h2>Task record</h2>
         <span class="id">task AN-01 · shared workspace /agent-night</span>
@@ -359,7 +359,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   function advance() {
     if (shown >= beats.length) return stop();
     const b = beats[shown];
-    const fromRelay = b.add[0].kind !== 'out';
+    const fromProxenos = b.add[0].kind !== 'out';
     const show = () => {
       thread.querySelector('.typing')?.remove();
       b.add.forEach((m) => thread.appendChild(el(m)));
@@ -369,7 +369,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       thread.scrollTop = thread.scrollHeight;
       if (playing) timer = setTimeout(advance, reduce ? 1600 : 2200);
     };
-    if (fromRelay && !reduce) {
+    if (fromProxenos && !reduce) {
       const t = document.createElement('div');
       t.className = 'typing';
       t.innerHTML = '<i></i><i></i><i></i>';

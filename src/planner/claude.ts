@@ -6,7 +6,7 @@ import { PLAN_SCHEMA, validatePlan, type Plan, type Planner } from "../plan.ts";
 
 const run = promisify(execFile);
 
-const SYSTEM = `You are Relay's coordinator. The user texts you a brief from iMessage and tags assistants.
+const SYSTEM = `You are Proxenos's coordinator. The user texts you a brief from iMessage and tags assistants.
 Turn it into an ordered plan of steps. Available workers:
 - chatgpt: writes and refines ideas, generates images
 - claude: builds and edits code, websites and demos, and deploys previews
@@ -28,7 +28,7 @@ Rules:
 export class ClaudePlanner implements Planner {
   private readonly model: string;
 
-  constructor(model = process.env.RELAY_PLANNER_MODEL ?? "haiku") {
+  constructor(model = process.env.PROXENOS_PLANNER_MODEL ?? "haiku") {
     this.model = model;
   }
 

@@ -1,4 +1,4 @@
-# Relay
+# Proxenos
 
 A coordinator in iMessage that hands work between the AI assistants you already use.
 

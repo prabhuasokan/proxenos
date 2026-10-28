@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FakePhone } from "../src/phone/fake.ts";
 import type { Plan, Planner } from "../src/plan.ts";
-import { attachRelay, commandOf, normalizeVoice } from "../src/relay.ts";
+import { attachProxenos, commandOf, normalizeVoice } from "../src/proxenos.ts";
 import { TaskRunner } from "../src/runner.ts";
 import type { Worker } from "../src/workers/worker.ts";
 
@@ -36,8 +36,8 @@ async function setup(planner: Planner = { plan: async () => samplePlan }) {
     },
     grok: done("Drafted the post"),
   });
-  const workspaceRoot = await mkdtemp(join(tmpdir(), "relay-test-"));
-  attachRelay({ phone, planner, runner, workspaceRoot });
+  const workspaceRoot = await mkdtemp(join(tmpdir(), "proxenos-test-"));
+  attachProxenos({ phone, planner, runner, workspaceRoot });
   return { phone, runner, seen, revisions };
 }
 
@@ -104,7 +104,7 @@ test("a second brief while one is running is turned away", async () => {
     claude: { run: () => new Promise((r) => (release = () => r({ status: "done", summary: "built" }))) },
     grok: done("post"),
   });
-  attachRelay({ phone, planner: { plan: async () => samplePlan }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "relay-test-")) });
+  attachProxenos({ phone, planner: { plan: async () => samplePlan }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "proxenos-test-")) });
   await phone.deliver("@claude first");
   while (!release) await new Promise((r) => setImmediate(r)); // wait until the site step is running
   await phone.deliver("@claude second");
@@ -120,7 +120,7 @@ test("a failed step stops the task", async () => {
     claude: { run: async () => ({ status: "failed", summary: "no index.html" }) },
     grok: done("post"),
   });
-  attachRelay({ phone, planner: { plan: async () => samplePlan }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "relay-test-")) });
+  attachProxenos({ phone, planner: { plan: async () => samplePlan }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "proxenos-test-")) });
   await phone.deliver("@claude build");
   await runner.settled;
   assert.match(phone.last ?? "", /2\. build a one-page site failed: no index.html/);
@@ -183,7 +183,7 @@ test("texts while a change is being applied are held off", async () => {
     },
     grok: done("post"),
   });
-  attachRelay({ phone, planner: { plan: async () => samplePlan }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "relay-test-")) });
+  attachProxenos({ phone, planner: { plan: async () => samplePlan }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "proxenos-test-")) });
   await phone.deliver("@claude build");
   await runner.settled;
   await phone.deliver("bigger headline");
@@ -202,7 +202,7 @@ test("a failed change keeps the previous version and stays in review", async () 
     claude: { run: async (ctx) => (ctx.revision ? { status: "failed", summary: "timed out" } : { status: "done", summary: "built" }) },
     grok: done("post"),
   });
-  attachRelay({ phone, planner: { plan: async () => samplePlan }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "relay-test-")) });
+  attachProxenos({ phone, planner: { plan: async () => samplePlan }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "proxenos-test-")) });
   await phone.deliver("@claude build");
   await runner.settled;
   await phone.deliver("bigger headline");
@@ -289,7 +289,7 @@ test("reviewing @grok's findings revises the search, not the site", async () => 
       { id: 2, worker: "you", action: "review the replies found", output: "approval", uses: [1] },
     ],
   };
-  attachRelay({ phone, planner: { plan: async () => plan }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "relay-test-")) });
+  attachProxenos({ phone, planner: { plan: async () => plan }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "proxenos-test-")) });
   await phone.deliver("@grok find replies");
   await runner.settled;
   await phone.deliver("only ones from this week");

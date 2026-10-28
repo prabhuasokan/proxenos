@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Discussion, formatOutcome, isDiscussion, parseOutcome, readTurn, turnPrompt, withLinks, type Speaker } from "../src/discussion.ts";
 import { FakePhone } from "../src/phone/fake.ts";
-import { attachRelay } from "../src/relay.ts";
+import { attachProxenos } from "../src/proxenos.ts";
 import { TaskRunner } from "../src/runner.ts";
 import type { Worker } from "../src/workers/worker.ts";
 
@@ -62,7 +62,7 @@ test("it stops at the round limit without agreement", async () => {
   assert.match(phone.last ?? "", /^🤝 After 2 rounds/);
 });
 
-test("in Relay: @grok researches first, your notes reach both, and the transcript is saved", async () => {
+test("in Proxenos: @grok researches first, your notes reach both, and the transcript is saved", async () => {
   const phone = new FakePhone();
   const gpt = scripted(["Case.\nSTANCE: DISAGREE", "Agreed.\nSTANCE: AGREE"]);
   const claude = scripted(["Challenge.\nSTANCE: DISAGREE", "Agreed too.\nSTANCE: AGREE"]);
@@ -71,15 +71,15 @@ test("in Relay: @grok researches first, your notes reach both, and the transcrip
   const held = new Promise<void>((r) => (release = r));
   const slowClaude: Speaker = { say: async (s, p) => (await held, claude.speaker.say(s, p)) };
   const grok: Worker = { run: async () => ({ status: "done", summary: "🔎 People on X ask for one-tap approvals.", link: "https://x.com/a/status/1" }) };
-  const root = await mkdtemp(join(tmpdir(), "relay-discuss-"));
+  const root = await mkdtemp(join(tmpdir(), "proxenos-discuss-"));
   const runner = new TaskRunner(phone, { chatgpt: grok, claude: grok, grok });
-  const relay = attachRelay({ phone, planner: { plan: async () => { throw new Error("not planned"); } }, runner, workspaceRoot: root, discuss: { speakers: { chatgpt: gpt.speaker, claude: slowClaude }, researcher: grok } });
+  const proxenos = attachProxenos({ phone, planner: { plan: async () => { throw new Error("not planned"); } }, runner, workspaceRoot: root, discuss: { speakers: { chatgpt: gpt.speaker, claude: slowClaude }, researcher: grok } });
 
   await phone.deliver("@grok check X, then @chatgpt and @claude debate whether agents need tapbacks");
   while (!phone.sent.some((m) => m.text.startsWith("🤖 ChatGPT"))) await new Promise((r) => setImmediate(r));
   await phone.deliver("focus on cost");
   release();
-  await relay.discussionSettled();
+  await proxenos.discussionSettled();
 
   const texts = phone.sent.map((m) => m.text);
   assert.match(texts[0], /^🗣 @chatgpt and @claude will talk this over/);
@@ -101,12 +101,12 @@ test("👎 stops a discussion mid-way", async () => {
   const held = new Promise<void>((r) => (release = r));
   const gpt: Speaker = { say: async () => (await held, "Case.\nSTANCE: DISAGREE") };
   const runner = new TaskRunner(phone, { chatgpt: gpt as never, claude: gpt as never, grok: gpt as never });
-  const relay = attachRelay({ phone, planner: { plan: async () => { throw new Error("no"); } }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "relay-discuss-")), discuss: { speakers: { chatgpt: gpt, claude: gpt } } });
+  const proxenos = attachProxenos({ phone, planner: { plan: async () => { throw new Error("no"); } }, runner, workspaceRoot: await mkdtemp(join(tmpdir(), "proxenos-discuss-")), discuss: { speakers: { chatgpt: gpt, claude: gpt } } });
   await phone.deliver("@chatgpt @claude debate pricing");
   await new Promise((r) => setImmediate(r));
   await phone.deliver("👎");
   release();
-  await relay.discussionSettled();
+  await proxenos.discussionSettled();
   assert.ok(phone.sent.some((m) => m.text.startsWith("🛑 Stopped the discussion")));
   assert.ok(!phone.sent.some((m) => m.text.startsWith("🤝")), "no outcome after stopping");
 });

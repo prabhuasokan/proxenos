@@ -1,4 +1,4 @@
-// An in-memory phone for tests: deliver texts in, read what Relay sent back.
+// An in-memory phone for tests: deliver texts in, read what Proxenos sent back.
 import type { Inbound, InboundHandler, Phone } from "./phone.ts";
 
 export class FakePhone implements Phone {
@@ -27,7 +27,7 @@ export class FakePhone implements Phone {
     this.handler = handler;
   }
 
-  /** Simulates the owner texting Relay; resolves once the handler has finished. */
+  /** Simulates the owner texting Proxenos; resolves once the handler has finished. */
   async deliver(text: string, opts: { replyToId?: string; voice?: boolean } = {}) {
     const msg: Inbound = { id: `in-${++this.next}`, text, ...opts };
     await this.handler?.(msg);

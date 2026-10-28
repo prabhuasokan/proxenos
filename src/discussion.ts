@@ -1,7 +1,7 @@
-// A discussion: ChatGPT and Claude work out a topic together, relayed by Relay, until they
+// A discussion: ChatGPT and Claude work out a topic together, relayed by Proxenos, until they
 // converge on a shared answer or the rounds run out. They play complementary roles (one builds,
 // one deepens) so each turn adds knowledge instead of scoring points. @grok's X findings, with
-// their post links, are shared evidence; Relay links any X account a turn mentions.
+// their post links, are shared evidence; Proxenos links any X account a turn mentions.
 import type { Phone } from "./phone/phone.ts";
 
 export type SpeakerName = "chatgpt" | "claude";

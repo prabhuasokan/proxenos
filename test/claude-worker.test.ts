@@ -9,7 +9,7 @@ import { ClaudeCodeWorker, fixAssetRefs, syncAssets } from "../src/workers/claud
 import { readFile } from "node:fs/promises";
 
 async function taskWithSite(withSite: boolean): Promise<Task> {
-  const dir = await mkdtemp(join(tmpdir(), "relay-claude-"));
+  const dir = await mkdtemp(join(tmpdir(), "proxenos-claude-"));
   if (withSite) {
     await mkdir(join(dir, "site"));
     await writeFile(join(dir, "site/index.html"), "<h1>hi</h1>");
@@ -39,7 +39,7 @@ test("publishing without a site fails, and without a token is skipped", async ()
 
 test("project names are Vercel-safe", () => {
   assert.equal(projectName("Corgi Cafe: Agent Night preview!"), "corgi-cafe-agent-night-preview");
-  assert.equal(projectName("***"), "relay-site");
+  assert.equal(projectName("***"), "proxenos-site");
 });
 
 test("the public URL is read from both shapes of Vercel's JSON", () => {

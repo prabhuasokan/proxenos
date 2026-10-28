@@ -1,6 +1,6 @@
 // Deploys a static folder to Vercel and returns its public URL.
 // A project's production URL (<project>.vercel.app) is public; one-off deployment URLs sit
-// behind Vercel Authentication, so Relay always sends the production URL.
+// behind Vercel Authentication, so Proxenos always sends the production URL.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -13,7 +13,7 @@ export interface Deployer {
 
 /** Vercel project names: lowercase letters, digits and dashes, at most 100 characters. */
 export const projectName = (s: string) =>
-  s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 90) || "relay-site";
+  s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 90) || "proxenos-site";
 
 export class VercelDeployer implements Deployer {
   private readonly token: string;

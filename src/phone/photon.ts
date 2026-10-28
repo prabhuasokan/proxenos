@@ -79,7 +79,7 @@ export class PhotonPhone implements Phone {
     const bytes = await readFile(path);
     const contentType = MIME[extname(path).toLowerCase()] ?? "application/octet-stream";
     // multipart/related with exactly two parts: the JSON description, then the file bytes.
-    const boundary = `relay-${randomUUID()}`;
+    const boundary = `proxenos-${randomUUID()}`;
     const meta = JSON.stringify({ contentType, sizeBytes: bytes.length, filename: basename(path) });
     const body = Buffer.concat([
       Buffer.from(`--${boundary}\r\nContent-Type: application/json\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: ${contentType}\r\n\r\n`),
@@ -175,7 +175,7 @@ export class PhotonPhone implements Phone {
       try {
         await this.handler?.({ id: m.id, text, replyToId: m.parentMessageId, voice });
       } catch (err) {
-        console.error("[relay] handler failed:", err);
+        console.error("[proxenos] handler failed:", err);
       }
     }
   }

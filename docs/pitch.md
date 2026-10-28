@@ -1,4 +1,4 @@
-# Relay — Photon pitch night
+# Proxenos — Photon pitch night
 
 **One line:** A coordinator in iMessage that hands work between the AI assistants you already use.
 
@@ -12,10 +12,10 @@
 Text one brief. Tag who does what.
 > "@chatgpt make a hero image for tonight. @claude build a one-page site with it. Show me before anything goes live."
 
-Relay plans the steps, runs them in order, passes each output to the next, and reports back in one thread.
+Proxenos plans the steps, runs them in order, passes each output to the next, and reports back in one thread.
 
 ## Live demo (≈3 min)
-1. Text the brief → Relay replies with the plan
+1. Text the brief → Proxenos replies with the plan
 2. 🎨 Image arrives in the thread
 3. 🛠 Claude Code builds the site with that image
 4. 🔗 Preview link card arrives
@@ -34,7 +34,7 @@ Relay plans the steps, runs them in order, passes each output to the next, and r
 - **Shared workspace**: every worker builds on the same files
 
 ## What's next
-- Bring your own context: paste a ChatGPT share link and Relay picks up the conversation
+- Bring your own context: paste a ChatGPT share link and Proxenos picks up the conversation
 - More connectors
 - One-tap approvals with tapbacks, once Photon delivers them
 

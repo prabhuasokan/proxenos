@@ -1,4 +1,4 @@
-// Relay's brain: reads texts and voice notes from the owner and answers in the same thread.
+// Proxenos's brain: reads texts and voice notes from the owner and answers in the same thread.
 // A brief becomes a plan, the plan becomes a task, and the runner works through it.
 // Photon's shared line doesn't pass tapbacks on, so one-emoji replies stand in for them.
 import { writeFile } from "node:fs/promises";
@@ -10,7 +10,7 @@ import type { TaskRunner } from "./runner.ts";
 import { createTask, formatStatus } from "./task.ts";
 import type { Worker } from "./workers/worker.ts";
 
-export type RelayDeps = {
+export type ProxenosDeps = {
   phone: Phone;
   planner: Planner;
   runner: TaskRunner;
@@ -52,7 +52,7 @@ export function normalizeVoice(text: string) {
   return SPOKEN_TAGS.reduce((t, [tag, re]) => t.replace(re, tag), text);
 }
 
-export function attachRelay({ phone, planner, runner, workspaceRoot, discuss }: RelayDeps) {
+export function attachProxenos({ phone, planner, runner, workspaceRoot, discuss }: ProxenosDeps) {
   let discussion: Discussion | undefined;
   let discussionDone: Promise<void> = Promise.resolve();
 
@@ -113,7 +113,7 @@ export function attachRelay({ phone, planner, runner, workspaceRoot, discuss }: 
       }
       discussionDone = startDiscussion(text)
         .catch(async (err) => {
-          console.error("[relay] discussion failed:", err);
+          console.error("[proxenos] discussion failed:", err);
           await phone.send("⚠️ The discussion broke off. Try again in a moment.");
         })
         .finally(() => (discussion = undefined));
@@ -153,7 +153,7 @@ export function attachRelay({ phone, planner, runner, workspaceRoot, discuss }: 
       if (plan.question) return;
       runner.start(await createTask(workspaceRoot, text, plan));
     } catch (err) {
-      console.error("[relay] planning failed:", err);
+      console.error("[proxenos] planning failed:", err);
       await phone.send("I couldn't plan that one. Try rephrasing the brief?");
     }
   });

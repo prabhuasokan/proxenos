@@ -1,9 +1,9 @@
-// The phone side of Relay: whatever carries texts between you and the coordinator.
+// The phone side of Proxenos: whatever carries texts between you and the coordinator.
 
 export type Inbound = {
   id: string;
   text: string;
-  replyToId?: string; // set when the text quotes one of Relay's messages
+  replyToId?: string; // set when the text quotes one of Proxenos's messages
   voice?: boolean; // the text is the transcript of a voice note
 };
 

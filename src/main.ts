@@ -1,8 +1,8 @@
-// Starts Relay on your real iMessage line.
+// Starts Proxenos on your real iMessage line.
 import { resolve } from "node:path";
 import { PhotonPhone } from "./phone/photon.ts";
 import { ClaudePlanner } from "./planner/claude.ts";
-import { attachRelay } from "./relay.ts";
+import { attachProxenos } from "./proxenos.ts";
 import { ClaudeSpeaker, OpenAISpeaker } from "./speakers.ts";
 import { openAITranscriber } from "./voice.ts";
 import { TaskRunner } from "./runner.ts";
@@ -32,18 +32,18 @@ const runner = new TaskRunner(phone, {
   chatgpt: process.env.OPENAI_API_KEY ? new ChatGPTWorker({ apiKey: process.env.OPENAI_API_KEY }) : new NotConnected("chatgpt", "M6"),
   grok,
 });
-const workspaceRoot = resolve(process.env.RELAY_WORKSPACES ?? "workspaces");
+const workspaceRoot = resolve(process.env.PROXENOS_WORKSPACES ?? "workspaces");
 // Discussions need both voices: ChatGPT through the OpenAI key, Claude through Claude Code.
 const discuss = process.env.OPENAI_API_KEY
   ? { speakers: { chatgpt: new OpenAISpeaker(process.env.OPENAI_API_KEY), claude: new ClaudeSpeaker() }, researcher: grok }
   : undefined;
-attachRelay({ phone, planner: new ClaudePlanner(), runner, workspaceRoot, discuss });
+attachProxenos({ phone, planner: new ClaudePlanner(), runner, workspaceRoot, discuss });
 
 const { threadFound } = await phone.start();
 console.log(
   threadFound
-    ? "[relay] listening on iMessage. Text “ping” to try it."
-    : "[relay] listening. Text your Photon line once so Relay can find your thread.",
+    ? "[proxenos] listening on iMessage. Text “ping” to try it."
+    : "[proxenos] listening. Text your Photon line once so Proxenos can find your thread.",
 );
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

@@ -28,8 +28,8 @@ export class ChatGPTWorker implements Worker {
 
   constructor(opts: ChatGPTOptions) {
     this.opts = {
-      imageModel: process.env.RELAY_IMAGE_MODEL ?? "gpt-image-2",
-      textModel: process.env.RELAY_CHATGPT_MODEL ?? "gpt-5.5",
+      imageModel: process.env.PROXENOS_IMAGE_MODEL ?? "gpt-image-2",
+      textModel: process.env.PROXENOS_CHATGPT_MODEL ?? "gpt-5.5",
       baseUrl: "https://api.openai.com/v1",
       ...opts,
     };
@@ -78,7 +78,7 @@ export class ChatGPTWorker implements Worker {
       const out = await this.post("/chat/completions", {
         model: this.opts.textModel,
         messages: [
-          { role: "system", content: "You are @chatgpt, one worker coordinated by Relay. Reply in concise Markdown the next worker can build from." },
+          { role: "system", content: "You are @chatgpt, one worker coordinated by Proxenos. Reply in concise Markdown the next worker can build from." },
           { role: "user", content: `Brief: ${ctx.task.brief}\n\nYour step: ${ctx.step.action} (produce: ${ctx.step.output}).` },
         ],
       });

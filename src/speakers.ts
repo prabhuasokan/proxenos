@@ -10,7 +10,7 @@ export class OpenAISpeaker implements Speaker {
   private readonly apiKey: string;
   private readonly model: string;
 
-  constructor(apiKey: string, model = process.env.RELAY_CHATGPT_MODEL ?? "gpt-5.5") {
+  constructor(apiKey: string, model = process.env.PROXENOS_CHATGPT_MODEL ?? "gpt-5.5") {
     this.apiKey = apiKey;
     this.model = model;
   }
@@ -31,7 +31,7 @@ export class OpenAISpeaker implements Speaker {
 export class ClaudeSpeaker implements Speaker {
   private readonly model: string;
 
-  constructor(model = process.env.RELAY_DISCUSS_CLAUDE_MODEL ?? "sonnet") {
+  constructor(model = process.env.PROXENOS_DISCUSS_CLAUDE_MODEL ?? "sonnet") {
     this.model = model;
   }
 

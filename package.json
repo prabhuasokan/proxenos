@@ -1,5 +1,5 @@
 {
-  "name": "relay",
+  "name": "proxenos",
   "version": "0.1.0",
   "private": true,
   "description": "A coordinator in iMessage that hands work between the AI assistants you already use.",
