@@ -17,8 +17,8 @@ iPhone ⇄ Photon v2 (iMessage) ⇄ Relay server
 | M0 ✅ | Scaffold: TypeScript, Photon v2 transport (from Tapback), fake phone for tests | `npm test` passes on the fake phone | nothing |
 | M1 ✅ | Echo loop | You text "ping", Relay texts "pong" | Photon project ID + API key (already have them) |
 | M2 ✅ | Coordinator | A brief with @mentions comes back as a numbered plan | nothing (uses your Claude login) |
-| M3 | Task record + workspace | Every step's status lives in `task.json`, and Relay texts progress | nothing |
-| M4 | @claude worker | Claude Code builds a site in the task workspace | nothing |
+| M3 ✅ | Task record + workspace | Every step's status lives in `task.json`, and Relay texts progress | nothing |
+| M4 ✅ | @claude worker | Claude Code builds a site in the task workspace | nothing |
 | M5 | Preview link | A preview URL arrives in iMessage | Vercel token (optional; otherwise a temporary tunnel) |
 | M6 | @chatgpt worker + handoff | Generated image arrives in the thread and is used by @claude | OpenAI API key |
 | M7 | Revisions | Replying "bigger headline" produces preview v2 | nothing |
@@ -30,6 +30,7 @@ iPhone ⇄ Photon v2 (iMessage) ⇄ Relay server
 ## Status
 - **M0–M1 done:** "ping" → "pong 🏓" verified from the owner's iPhone over Photon v2.
 - **M2 done:** a brief with @mentions comes back as a numbered plan (Claude Haiku via `claude -p`, ~12 s), with a review step before publishing.
+- **M3–M4 done:** each brief gets a task folder with `task.json`; @claude (Claude Code, Sonnet, file tools only) built the site in ~50 s, and Relay paused for the owner's OK. Unconnected workers are skipped, not faked.
 
 ## Rules
 - The coordinator assigns each step explicitly. Workers never talk to each other.

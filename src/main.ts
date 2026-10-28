@@ -1,7 +1,11 @@
 // Starts Relay on your real iMessage line.
+import { resolve } from "node:path";
 import { PhotonPhone } from "./phone/photon.ts";
 import { ClaudePlanner } from "./planner/claude.ts";
 import { attachRelay } from "./relay.ts";
+import { TaskRunner } from "./runner.ts";
+import { ClaudeCodeWorker } from "./workers/claude.ts";
+import { NotConnected } from "./workers/worker.ts";
 
 const required = (name: string) => {
   const value = process.env[name];
@@ -14,7 +18,13 @@ const phone = new PhotonPhone({
   apiKey: required("PHOTON_API_KEY"),
   owner: required("OWNER_PHONE"),
 });
-attachRelay({ phone, planner: new ClaudePlanner() });
+const runner = new TaskRunner(phone, {
+  claude: new ClaudeCodeWorker(),
+  chatgpt: new NotConnected("chatgpt", "M6"),
+  grok: new NotConnected("grok", "M8"),
+});
+const workspaceRoot = resolve(process.env.RELAY_WORKSPACES ?? "workspaces");
+attachRelay({ phone, planner: new ClaudePlanner(), runner, workspaceRoot });
 
 const { threadFound } = await phone.start();
 console.log(
