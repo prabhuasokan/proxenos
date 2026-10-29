@@ -148,6 +148,14 @@ export function attachProxenos({ phone, planner, runner, workspaceRoot, discuss 
       if (!command && isOnlySymbols(text)) {
         return void (await phone.send("I didn't catch that. 👍 continue · 🔁 another take · 👎 stop, or describe the change."));
       }
+      // Tagging a different assistant is a new request, not a change to what you're reviewing.
+      const tagged = [...text.matchAll(/(?:^|[^\w.])@(chatgpt|claude|grok)\b/gi)].map((m) => m[1].toLowerCase());
+      const reviewing = runner.reviewing;
+      if (tagged.length && !tagged.every((t) => t === reviewing?.worker)) {
+        return void (await phone.send(
+          `That looks like a new request. You're still reviewing “${runner.active!.title}”: send 👍 to finish it or 👎 to stop it, then send the new one.`,
+        ));
+      }
       const request = command === "redo" ? "try a fresh, noticeably different take" : text;
       if (runner.revise(request)) return;
       return void (await phone.send("There's nothing to change yet. Reply 👍 to continue."));

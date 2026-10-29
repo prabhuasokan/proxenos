@@ -326,3 +326,18 @@ test("👎🏻 during review stops the task instead of revising", async () => {
   assert.match(phone.last ?? "", /^🛑 Stopped/);
   assert.equal(revisions.length, before);
 });
+
+test("a new @request during review isn't applied as a change", async () => {
+  const { phone, runner, revisions } = await setup();
+  await phone.deliver("@chatgpt make a hero image. @claude build a site with it.");
+  await runner.settled;
+  const before = revisions.length;
+
+  await phone.deliver("@grok find the latest post from @photonHQ");
+  assert.match(phone.last ?? "", /^That looks like a new request/);
+  assert.equal(revisions.length, before, "nothing was revised");
+
+  await phone.deliver("@claude make the headline bigger");
+  await runner.settled;
+  assert.equal(revisions.at(-1)?.revision, "@claude make the headline bigger", "tagging the reviewed assistant is still a change");
+});

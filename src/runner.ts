@@ -84,6 +84,12 @@ export class TaskRunner {
     return true;
   }
 
+  /** The worker step you're reviewing right now, if any. */
+  get reviewing(): TaskStep | undefined {
+    const review = this.waitingOnYou;
+    return this.active && review ? this.reviewTarget(this.active, review) : undefined;
+  }
+
   /** The step a review is looking at: the nearest finished worker step it depends on, or the latest one before it. */
   private reviewTarget(task: Task, review: TaskStep): TaskStep | undefined {
     const byId = new Map(task.steps.map((s) => [s.id, s]));
